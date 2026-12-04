@@ -80,6 +80,33 @@
   .cijfer b { font-size: 24px; display: block; }
   .cijfer span { color: var(--zacht); font-size: 12px; }
   .fout { color: #ff8a8a; }
+  .scherm-dim { position: fixed; inset: 0; background: rgba(4,7,20,.6); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+  .scherm-dim.open { opacity: 1; pointer-events: auto; }
+  .paneel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; z-index: 21;
+    background: linear-gradient(180deg, #151d45, #0d1333); border: 1px solid var(--rand); border-bottom: 0; border-radius: 22px 22px 0 0;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px); transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.9,.3,1);
+    max-width: 720px; margin: 0 auto; box-shadow: 0 -20px 60px rgba(0,0,0,.5); }
+  .paneel.open { transform: translateY(0); }
+  .paneel .greep { width: 44px; height: 5px; border-radius: 3px; background: #3a4475; margin: 2px auto 12px; }
+  .paneel .kop { display: flex; align-items: center; gap: 14px; }
+  .paneel .ico { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; flex: none; }
+  .paneel h3 { margin: 0; font-size: 22px; }
+  .paneel .rol { color: var(--zacht); font-size: 14px; margin-top: 2px; }
+  .paneel .sluit { margin-left: auto; border: 1px solid var(--rand); background: var(--bg2); color: var(--tekst); border-radius: 50%; width: 34px; height: 34px; font-size: 16px; cursor: pointer; flex: none; }
+  .paneel .nu { margin-top: 14px; border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+  .paneel h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--zacht); margin: 18px 0 8px; }
+  .paneel p { margin: 0; font-size: 15px; line-height: 1.5; color: #d5daf7; }
+  .paneel ol { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.55; color: #d5daf7; }
+  .stroom { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .stroom .vak { background: var(--bg2); border: 1px solid var(--rand); border-radius: 12px; padding: 9px 10px; font-size: 13px; text-align: center; cursor: pointer; }
+  .stroom .vak b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .stroom .mid { font-size: 22px; }
+  .labels { display: flex; flex-wrap: wrap; gap: 6px; }
+  .labels span { border: 1px solid var(--rand); background: var(--bg2); border-radius: 999px; padding: 5px 10px; font-size: 13px; }
+  .statjes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .statjes div { background: var(--bg2); border: 1px solid var(--rand); border-radius: 12px; padding: 9px; }
+  .statjes b { font-size: 19px; display: block; }
+  .statjes span { color: var(--zacht); font-size: 11.5px; }
 </style>
 </head>
 <body>
@@ -115,6 +142,8 @@
   <div class="kaart" id="feed"></div>
 </div>
 
+<div class="scherm-dim" id="dim"></div>
+<div class="paneel" id="paneel" role="dialog" aria-modal="true"></div>
 <script>
 // ------------------------------------------------------------------ agents
 const AGENTS = [
@@ -514,6 +543,15 @@ function tekenDynamisch() {
       <text x="${qx}" y="${qy - 10}" font-size="5.4" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700">${esc(v.label)}</text></g>`);
     return f < 1;
   });
+  if (A.kies) {
+    const l = A.lopers.find((x) => x.id === A.kies);
+    let px, kop;
+    if (l) { const [wx, wy] = opPad(l.pad, Math.min(1, (t - l.t0) / l.duur)); [px, kop] = iso(wx, wy, 0); kop -= 36; }
+    else { [px, kop] = iso(...STOEL(A.kies), 0); kop -= 44; }
+    top.push(infoKaart(A.kies, px, kop));
+    // ring rond de gekozen agent
+    top.push(`<ellipse cx="${px}" cy="${kop + (l ? 36 : 44)}" rx="10" ry="4.5" fill="none" stroke="${AG[A.kies].kleur}" stroke-width="1.3" opacity="${(0.6 + 0.4 * Math.sin(t * 4)).toFixed(2)}"/>`);
+  }
   items.sort((p, q) => p.diepte - q.diepte);
   document.getElementById("laagDyn").innerHTML = items.map((i) => i.svg).join("");
   document.getElementById("laagTop").innerHTML = top.join("");
@@ -524,6 +562,22 @@ function tekenDynamisch() {
   const bl = document.getElementById("bordLive");
   if (bl) { bl.textContent = A.replay ? "▶ REPLAY" : live ? "● LIVE" : "● RUST"; bl.setAttribute("fill", A.replay ? "#ffd166" : live ? "#3bff6e" : "#8a93c4"); }
 }
+
+// tik op een bureau of persoon -> detailkaart
+document.getElementById("kamer").addEventListener("click", (e) => {
+  const svg = e.currentTarget, pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let best = null, bd = 34;
+  for (const a of AGENTS) {
+    const [x, y] = PLEKKEN[IDX[a.id]];
+    const kandidaten = [iso(x + 0.95, y + 0.5, 10), iso(...STOEL(a.id), 0).map((v, k) => k ? v - 30 : v)];
+    for (const l of A.lopers) if (l.id === a.id) { const [wx, wy] = opPad(l.pad, Math.min(1, (nuS() - l.t0) / l.duur)); kandidaten.push(iso(wx, wy, 0).map((v, k) => k ? v - 20 : v)); }
+    for (const [qx, qy] of kandidaten) { const d = Math.hypot(qx - p.x, qy - p.y); if (d < bd) { bd = d; best = a.id; } }
+  }
+  if (best) toonAgent(best); else A.kies = null;
+});
+document.getElementById("kamer").style.cursor = "pointer";
 
 // rustmomenten: af en toe haalt iemand koffie
 setInterval(() => {
@@ -570,13 +624,81 @@ function gedaanDezeRun(d) {
   return set;
 }
 
+const UITLEG = {
+  scout: { wat: "Kijkt bij elke run welke streamers een nieuwe stream hebben afgesloten. Alleen streams die minder dan 24 uur geleden eindigden tellen; een stream die nog live is slaat hij over.",
+    stappen: ["Vraagt per streamer de 2 nieuwste VODs op bij Twitch", "Slaat streams over die al verwerkt zijn of ouder zijn dan 24 u", "Zoekt uit welke game er gespeeld werd", "Geeft elke nieuwe stream door aan de Chatlezer"],
+    krijgt: ["twitch", "streams van je streamers"], geeft: ["chatlezer", "nieuwe stream"], tools: ["yt-dlp", "Twitch"], regels: ["Stream ≤ 24 u", "2 VODs per streamer"] },
+  chatlezer: { wat: "Downloadt de volledige chat van de stream, in stukken van 30 minuten. Lukt een stuk niet, dan probeert hij het tot 3 keer opnieuw.",
+    stappen: ["Deelt de stream op in stukken van 30 min", "Downloadt de chat van elk stuk", "Plakt alles samen tot één chatbestand"],
+    krijgt: ["scout", "nieuwe stream"], geeft: ["piekjager", "chat"], tools: ["TwitchDownloader"], regels: ["3 pogingen per stuk"] },
+  piekjager: { wat: "Zoekt de momenten waarop de chat ontploft. Hij telt per 15 seconden hoeveel mensen reageren en vergelijkt dat met de 5 minuten ervoor. Spam, subs en gifts tellen niet mee.",
+    stappen: ["Telt berichten, reacties en unieke chatters per 15 s", "Vergelijkt met het gemiddelde van de 5 minuten ervoor", "Een piek = minstens 3,5x drukker en 30+ berichten", "Houdt de 6 sterkste pieken van de stream over"],
+    krijgt: ["chatlezer", "chat"], geeft: ["knipper", "pieken"], tools: [], regels: ["Chatpiek ≥ 3,5x", "Gifts tellen niet", "Top 6 per stream"] },
+  knipper: { wat: "Downloadt van elke piek alleen het stukje video eromheen (14 s ervoor tot 14 s erna), zodat er nooit een hele stream binnengehaald moet worden.",
+    stappen: ["Neemt de volgende piek uit de lijst", "Downloadt ±14 s rond de piek", "Zoekt het luidste moment: dat is het hoogtepunt"],
+    krijgt: ["piekjager", "pieken"], geeft: ["ondertitelaar", "clip"], tools: ["yt-dlp", "ffmpeg"], regels: ["±14 s rond piek"] },
+  ondertitelaar: { wat: "Luistert naar wat er gezegd wordt en zet het om in ondertitels, woord per woord met de juiste timing. Dat gebeurt op je eigen pc.",
+    stappen: ["Haalt het geluid uit het stukje", "Laat Whisper de woorden herkennen", "Maakt groepjes van max 2 woorden"],
+    krijgt: ["knipper", "clip"], geeft: ["regisseur", "ondertitels"], tools: ["Whisper"], regels: ["Max 2 woorden per keer"] },
+  regisseur: { wat: "Maakt van het stukje een echte Short: begin op een zinsbegin, einde na het hoogtepunt, een hook bovenaan, ondertitels, een replay op 0.75x en altijd even luid geluid. Alleen momenten met clipscore 8 of hoger worden gemaakt.",
+    stappen: ["Rekent de clipscore uit (alleen ≥ 8 gaat door)", "Kiest layout A (met webcam) of B (zoom)", "Schrijft de hook en zet ondertitels erop", "Plakt de replay erachter en rendert de video"],
+    krijgt: ["ondertitelaar", "ondertitels"], geeft: ["planner", "Shorts"], tools: ["ffmpeg"], regels: ["Clipscore ≥ 8", "-14 LUFS", "9 tot 19 s"] },
+  titelmaker: { wat: "Schrijft voor elke gekozen Short de titel, beschrijving en tags, in het vaste format van je kanaal.",
+    stappen: ["Titel: <situatie> <emoji> | <Streamer> <Game>", "Beschrijving met link naar de stream", "5 tot 7 tags"],
+    krijgt: ["planner", "beste clip"], geeft: ["uploader", "titel + clip"], tools: [], regels: ["Titel ≤ 60 tekens", "Geen dubbele titels"] },
+  planner: { wat: "Kiest de beste verse clips en verdeelt ze over de dag: om 16:30, 19:30 en 22:30. De allerbeste krijgt het tijdstip van 19:30.",
+    stappen: ["Verzamelt alle verse clips met score ≥ 8", "Sorteert van beste naar minst goede", "Verdeelt ze over vandaag en morgen, max 3 per dag"],
+    krijgt: ["regisseur", "Shorts"], geeft: ["titelmaker", "beste clip"], tools: ["Wachtrij"], regels: ["Max 3 per dag", "Beste op 19:30"] },
+  uploader: { wat: "Zet de Shorts op je kanaal en plant ze in op het gekozen tijdstip, met de juiste instellingen.",
+    stappen: ["Uploadt de video naar YouTube", "Plant hem in op 16:30, 19:30 of 22:30", "Niet voor kinderen, Gaming, Engels"],
+    krijgt: ["titelmaker", "titel + clip"], geeft: ["youtube", "Short"], tools: ["YouTube API"], regels: ["Wacht bij de daglimiet tot de volgende run"] },
+};
+const NAAM = (id) => AG[id]?.naam || ({ twitch: "Twitch", youtube: "YouTube" }[id]) || id;
+
+const KORT = {
+  scout: "Zoekt nieuwe streams van je streamers", chatlezer: "Downloadt de chat van elke stream",
+  piekjager: "Zoekt waar de chat ontploft", knipper: "Knipt het stukje rond elke piek",
+  ondertitelaar: "Maakt de ondertitels", regisseur: "Monteert de Short: hook, ondertitels, replay",
+  titelmaker: "Schrijft titel, beschrijving en tags", planner: "Kiest de beste clips en het tijdstip",
+  uploader: "Zet de Shorts ingepland op YouTube",
+};
 function toonAgent(id) {
-  const a = AG[id];
-  const laatste = D?.activiteit.find((r) => r.agent === id);
-  document.querySelectorAll(".tabs button")[1].click();
-  selecteer("ag:" + id);
-  if (laatste) document.getElementById("info").innerHTML += `<div class="grijs" style="margin-top:6px">Laatst: ${esc(laatste.taak)} (${tijd(laatste.t)})</div>`;
+  if (!AG[id]) return;
+  A.kies = A.kies === id ? null : id;
+  if (!document.getElementById("kantoor").classList.contains("aan")) document.querySelectorAll(".tabs button")[0].click();
+  document.getElementById("kamer").scrollIntoView({ behavior: "smooth", block: "center" });
 }
+function infoKaart(id, px, kopY) {     // klein kaartje boven het hoofd van de agent
+  const a = AG[id], u = UITLEG[id];
+  const regels = [];
+  const breek = (tekst, max) => { const w = tekst.split(" "), uit = []; let l = "";
+    for (const x of w) { if ((l + " " + x).trim().length > max) { uit.push(l.trim()); l = x; } else l += " " + x; } if (l.trim()) uit.push(l.trim()); return uit; };
+  for (const l of breek(KORT[id], 34)) regels.push({ t: l, k: "#d5daf7", w: 500 });
+  const naar = u.geeft[0];
+  regels.push({ t: `→ ${NAAM(naar)}: 📦 ${u.geeft[1]}`, k: AG[naar]?.kleur || (naar === "youtube" ? "#ff5a7a" : "#fff"), w: 700 });
+  if (A.toon?.agent === id) for (const l of breek("Nu: " + A.toon.taak, 34).slice(0, 2)) regels.push({ t: l, k: "#3bff6e", w: 600 });
+  const W = 150, H = 18 + regels.length * 9 + 4;
+  const x = Math.min(Math.max(px - W / 2, 3), 397 - W);
+  let y = kopY - H - 8, pijlOnder = true;
+  if (y < 2) { y = kopY + 52; pijlOnder = false; }
+  let s = `<g style="pointer-events:none"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="7" fill="#0d1333" stroke="${a.kleur}" stroke-width="1.2" opacity=".97"/>`;
+  s += pijlOnder ? `<polygon points="${px - 4},${y + H} ${px + 4},${y + H} ${px},${y + H + 5}" fill="${a.kleur}"/>`
+                 : `<polygon points="${px - 4},${y} ${px + 4},${y} ${px},${y - 5}" fill="${a.kleur}"/>`;
+  s += `<text x="${x + 8}" y="${y + 12}" font-size="8" font-weight="800" fill="${a.kleur}" font-family="system-ui,sans-serif">${ICOON[id]} ${esc(a.naam)}</text>`;
+  regels.forEach((l, i) => (s += `<text x="${x + 8}" y="${y + 23 + i * 9}" font-size="6.6" font-weight="${l.w}" fill="${l.k}" font-family="system-ui,sans-serif">${esc(l.t)}</text>`));
+  return s + "</g>";
+}
+function sluitPaneel() {
+  document.getElementById("paneel").classList.remove("open");
+  document.getElementById("dim").classList.remove("open");
+  A.paneel = null;
+}
+document.getElementById("dim").onclick = sluitPaneel;
+document.addEventListener("keydown", (e) => e.key === "Escape" && sluitPaneel());
+// naar beneden vegen sluit het paneel
+(() => { const p = document.getElementById("paneel"); let y0 = null;
+  p.addEventListener("touchstart", (e) => { y0 = p.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  p.addEventListener("touchend", (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 70) sluitPaneel(); y0 = null; }); })();
 
 function tekenTegels(d) {
   const bezig = A.toon?.agent || null;
@@ -906,7 +1028,13 @@ function selecteer(id) {
   if (!gekozen) return;
   const bur = E.filter(([a, b]) => a === gekozen || b === gekozen).map(([a, b]) => (a === gekozen ? b : a).naam);
   let extra = "";
-  if (gekozen.groep === "agents" && A.toon?.agent === gekozen.ag) extra = `<div style="color:var(--groen);margin-top:6px">Nu bezig: ${esc(A.toon.taak)}</div>`;
+  if (gekozen.ag) {
+    const u = UITLEG[gekozen.ag], naar = u.geeft[0];
+    document.getElementById("info").innerHTML = `<h3 style="color:${AG[gekozen.ag].kleur}">${ICOON[gekozen.ag]} ${esc(gekozen.naam)}</h3>${esc(KORT[gekozen.ag])}
+      <div style="margin-top:6px;font-weight:700;color:${AG[naar]?.kleur || "#ff5a7a"}">→ ${esc(NAAM(naar))}: 📦 ${esc(u.geeft[1])}</div>` +
+      (A.toon?.agent === gekozen.ag ? `<div style="color:var(--groen);margin-top:6px">Nu: ${esc(A.toon.taak)}</div>` : "");
+    return;
+  }
   const kl = gekozen.ag ? AG[gekozen.ag].kleur : GROEPEN[gekozen.groep].kleur;
   document.getElementById("info").innerHTML = `<h3 style="color:${kl}">${gekozen.ag ? ICOON[gekozen.ag] + " " : ""}${esc(gekozen.naam)}</h3>${esc(gekozen.info)}${extra}<div class="grijs" style="margin-top:6px">Verbonden met: ${bur.map(esc).join(", ")}</div>`;
 }
@@ -973,6 +1101,7 @@ async function haal() {
 }
 document.getElementById("afspelen").onclick = () => (A.replay ? stopReplay() : speelLaatsteRun());
 setInterval(() => { if (D && !document.hidden) tekenTegels(D); }, 800);
+
 maatNet(); haal(); setInterval(haal, ONLINE ? 30000 : 5000); requestAnimationFrame(stap);
 </script>
 </body>
