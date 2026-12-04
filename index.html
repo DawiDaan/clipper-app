@@ -50,6 +50,29 @@
     padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
   .kanaal-knop.aan { color: #fff; border-color: var(--roze); box-shadow: 0 0 0 1px var(--roze) inset; }
   .live-stip { width: 8px; height: 8px; border-radius: 50%; background: var(--groen); display: inline-block; }
+  .volgende { display: flex; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 10px 14px; font-size: 14px; margin: 0 0 8px; }
+  .volgende b { font-size: 16px; }
+  .volgende .klok { font-size: 20px; }
+  .volgende .af { margin-left: auto; color: var(--cyaan); font-weight: 700; white-space: nowrap; }
+  .probleem { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; line-height: 1.4; margin: 0 0 6px; }
+  .probleem.rood { background: #ff3b5c1c; border: 1px solid #ff3b5c88; }
+  .probleem.oranje { background: #ffa94d17; border: 1px solid #ffa94d77; }
+  .probleem.ok { background: #3bff6e12; border: 1px solid #3bff6e55; color: #b8ffcb; }
+  .tabs button { padding: 9px 16px; }
+  .kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .kpi > div { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 12px 14px; }
+  .kpi b { font-size: 26px; display: block; letter-spacing: -.5px; }
+  .kpi span { color: var(--zacht); font-size: 12.5px; }
+  .kpi .plus { color: var(--groen); font-size: 13px; font-weight: 700; }
+  .grafiek { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 12px; }
+  .grafiek svg { width: 100%; display: block; }
+  .vid { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--rand); align-items: center; font-size: 14px; }
+  .vid:first-child { border-top: 0; }
+  .vid .nr { color: var(--zacht); font-weight: 700; }
+  .vid a { color: var(--tekst); text-decoration: none; }
+  .vid small { color: var(--zacht); display: block; font-size: 12px; margin-top: 2px; }
+  .vid .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vid .v small { font-weight: 500; }
   .knoppen { display: flex; justify-content: center; margin: 2px 0 10px; }
   .tegels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
   .tegel { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 10px; min-height: 74px; cursor: pointer; }
@@ -120,16 +143,21 @@
     <div class="tabs">
       <button class="aan" data-tab="kantoor">Kantoor</button>
       <button data-tab="brein">Brein</button>
+      <button data-tab="stats">Cijfers</button>
     </div>
   </header>
   <div class="kanalen" id="kanalen"></div>
   <div class="stand"><span class="stip" id="stip"></span><span id="standTekst">Verbinden…</span></div>
+  <div class="volgende" id="volgende"></div>
+  <div id="problemen"></div>
 
   <section class="scherm aan" id="kantoor">
     <svg class="kamer" id="kamer" viewBox="0 0 400 278" role="img" aria-label="Werkvloer met de agents"><g id="laagStatisch"></g><g id="laagDyn"></g><g id="laagTop"></g></svg>
     <div class="knoppen"><button id="afspelen" class="chip">▶ Laatste run afspelen</button></div>
     <div class="tegels" id="tegels"></div>
   </section>
+
+  <section class="scherm" id="stats"><div id="cijferInhoud"></div></section>
 
   <section class="scherm" id="brein">
     <div class="chips" id="chips"></div>
@@ -1125,6 +1153,66 @@ function tekenLijsten(d) {
   document.getElementById("feed").innerHTML = feed;
 }
 
+const fmtN = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "K" : String(n);
+function tekenVolgende(d) {
+  const v = volgendeRunNu(d);
+  if (!v) { document.getElementById("volgende").innerHTML = ""; return; }
+  const [h, m] = v.tijd.split(":").map(Number), t = new Date(); if (v.dag === "morgen") t.setDate(t.getDate() + 1); t.setHours(h, m, 0, 0);
+  const ms = t - Date.now(), uu = Math.floor(ms / 3600e3), mm = Math.floor((ms % 3600e3) / 60e3);
+  const bezig = d.actief ? "<span style='color:var(--groen)'>● Run bezig</span> · " : "";
+  document.getElementById("volgende").innerHTML = `<span class="klok">⏱</span><div>${bezig}Volgende run<br><b>${v.dag} om ${v.tijd}</b></div><div class="af">over ${uu ? uu + " u " : ""}${mm} min</div>`;
+}
+function tekenProblemen(d) {
+  const lijst = [...(d.problemen || [])];
+  if (ONLINE && d.oud > 20 * 60e3) lijst.unshift({ ernst: "oranje", tekst: `Pc offline of in slaap sinds ${tijd(d.nu)}: dit is de laatste stand` });
+  document.getElementById("problemen").innerHTML = lijst.length
+    ? lijst.map((p) => `<div class="probleem ${p.ernst}"><span>${p.ernst === "rood" ? "⛔" : "⚠️"}</span><span>${esc(p.tekst)}${p.t ? ` <span class="grijs">· ${esc(tijd(p.t))}</span>` : ""}</span></div>`).join("")
+    : `<div class="probleem ok"><span>✅</span><span>Geen problemen</span></div>`;
+}
+function tekenCijfers(d) {
+  const st = d.stats, el = document.getElementById("cijferInhoud");
+  const login = KANAAL === "dieren" ? "inloggen-dieren.bat" : "inloggen-yt.bat";
+  if (!st || !st.kanaal) { el.innerHTML = `<div class="kaart"><div class="leeg">Nog geen cijfers.${st?.fout ? " " + esc(st.fout) + "." : ""}<br>Dubbelklik 1x <b>${login}</b> in C:\\Clipper zodat je pc je cijfers mag lezen. Daarna verschijnen ze hier binnen een paar minuten.</div></div>`; return; }
+  const k = st.kanaal, g = st.geschiedenis || [];
+  const ref = g.filter((x) => Date.now() - x.t >= 20 * 3600e3).at(-1) || g[0];
+  const dag = ref ? k.views - ref.views : 0, abo = ref ? k.abonnees - ref.abonnees : 0;
+  const pub = st.videos.filter((v) => v.zichtbaar === "public");
+  const gem = pub.length ? Math.round(pub.reduce((a, v) => a + v.views, 0) / pub.length) : 0;
+  const likes = pub.reduce((a, v) => a + v.likes, 0), reac = pub.reduce((a, v) => a + v.reacties, 0);
+  const gepland = st.videos.filter((v) => v.zichtbaar !== "public").length;
+  let h = `<div class="kpi">
+    <div><b>${fmtN(k.abonnees)}</b><span>abonnees</span>${abo ? `<div class="plus">${abo > 0 ? "+" : ""}${abo} sinds gisteren</div>` : ""}</div>
+    <div><b>${fmtN(k.views)}</b><span>views in totaal</span>${dag ? `<div class="plus">+${fmtN(dag)} sinds gisteren</div>` : ""}</div>
+    <div><b>${fmtN(gem)}</b><span>gemiddeld per video</span></div>
+    <div><b>${fmtN(likes)} · ${fmtN(reac)}</b><span>likes · reacties</span></div>
+  </div>`;
+  // staafgrafiek: laatste 12 openbare video's
+  const recent = pub.slice().sort((a, b) => String(b.gepubliceerd).localeCompare(String(a.gepubliceerd))).slice(0, 12).reverse();
+  if (recent.length) {
+    const W = 340, H = 150, max = Math.max(1, ...recent.map((v) => v.views)), bw = (W - 10) / recent.length;
+    const kl = KANAAL === "dieren" ? "#ffd60a" : "#ff3fa4";
+    h += `<h2>Views per video (nieuwste rechts)</h2><div class="grafiek"><svg viewBox="0 0 ${W} ${H + 18}">` +
+      [0.5, 1].map((f) => `<line x1="0" x2="${W}" y1="${H - H * f * 0.9}" y2="${H - H * f * 0.9}" stroke="#26305e" stroke-dasharray="3 3"/><text x="${W}" y="${H - H * f * 0.9 - 3}" font-size="9" fill="#8a93c4" text-anchor="end">${fmtN(Math.round(max * f))}</text>`).join("") +
+      recent.map((v, i) => { const bh = Math.max(2, (v.views / max) * H * 0.9), x = 5 + i * bw;
+        return `<a href="https://youtube.com/shorts/${esc(v.id)}" target="_blank"><rect x="${x + 2}" y="${H - bh}" width="${bw - 4}" height="${bh}" rx="3" fill="${kl}" opacity="${0.55 + 0.45 * (i + 1) / recent.length}"><title>${esc(v.titel)}: ${v.views} views</title></rect></a>
+          <text x="${x + bw / 2}" y="${H + 12}" font-size="8.5" fill="#aab2dd" text-anchor="middle">${fmtN(v.views)}</text>`; }).join("") +
+      `</svg></div>`;
+  }
+  // totaal views over tijd
+  if (g.length >= 2) {
+    const W = 340, H = 90, pts = g.slice(-40), lo = Math.min(...pts.map((x) => x.views)), hi = Math.max(...pts.map((x) => x.views)), sp = Math.max(1, hi - lo);
+    const xy = pts.map((x, i) => [(i / (pts.length - 1)) * W, H - ((x.views - lo) / sp) * (H - 10) - 5]);
+    h += `<h2>Totale views over tijd</h2><div class="grafiek"><svg viewBox="0 0 ${W} ${H}"><polyline points="${xy.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#00e0ff" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="${xy.at(-1)[0].toFixed(1)}" cy="${xy.at(-1)[1].toFixed(1)}" r="3.5" fill="#00e0ff"/></svg>
+      <div class="grijs" style="font-size:12px;margin-top:4px">${esc(tijd(pts[0].t))} → ${esc(tijd(pts.at(-1).t))}</div></div>`;
+  }
+  const lijst = (vs, extra) => vs.length ? vs.map((v, i) => `<div class="vid"><span class="nr">${i + 1}</span><span><a href="https://youtube.com/shorts/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.titel)}</a><small>👍 ${fmtN(v.likes)} · 💬 ${fmtN(v.reacties)} · ${esc(String(v.gepubliceerd || "").slice(0, 10).split("-").reverse().join("/"))}</small></span><span class="v">${fmtN(v.views)}<small>${extra(v)}</small></span></div>`).join("") : '<div class="leeg">Nog geen openbare video\'s.</div>';
+  h += `<h2>Beste video's</h2><div class="kaart">${lijst(pub.slice().sort((a, b) => b.views - a.views).slice(0, 5), () => "views")}</div>`;
+  const stijgers = pub.filter((v) => v.erbij > 0).sort((a, b) => b.erbij - a.erbij).slice(0, 5);
+  if (stijgers.length) h += `<h2>Stijgers (laatste uren)</h2><div class="kaart">${lijst(stijgers, (v) => `+${fmtN(v.erbij)}`)}</div>`;
+  h += `<div class="grijs" style="font-size:12px;margin:10px 2px">${gepland} video('s) gepland of privé · cijfers van ${esc(tijd(st.bijgewerkt))} · ververst om de 3 uur</div>`;
+  el.innerHTML = h;
+}
 function volgendeRunNu(d) {      // opnieuw rekenen: de data kan van uren geleden zijn
   const nu = new Date();
   for (let k = 0; k < 2; k++) for (const r of d.runs) {
@@ -1158,6 +1246,7 @@ async function haal() {
     D = KANAAL === "dieren" ? RAW.dieren : RAW;
     tekenKanalen();
     tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D);
+    tekenVolgende(D); tekenProblemen(D); tekenCijfers(D);
     const had = N.length; bouwNet(D); if (!had) warm = 1;
     if (gekozen) selecteer(gekozen.id);
   } catch (e) {
@@ -1169,7 +1258,7 @@ function tekenKanalen() {
   const k = [["vice", RAW?.kanaal?.naam || "5 Star Vice", "🎮"], ["dieren", RAW?.dieren?.kanaal?.naam || "Animal Facts", "🐾"]];
   document.getElementById("kanalen").innerHTML = k.map(([id, naam, ic]) => {
     const dd = id === "dieren" ? RAW?.dieren : RAW;
-    return `<button class="kanaal-knop ${KANAAL === id ? "aan" : ""}" onclick="kiesKanaal('${id}')">${ic} ${esc(naam)}${dd?.actief ? ' <i class="live-stip"></i>' : ""}</button>`;
+    return `<button class="kanaal-knop ${KANAAL === id ? "aan" : ""}" onclick="kiesKanaal('${id}')">${ic} ${esc(naam)}${dd?.actief ? ' <i class="live-stip"></i>' : ""}${(dd?.problemen || []).some((p) => p.ernst === "rood") ? " ⛔" : ""}</button>`;
   }).join("");
   const sc = document.querySelector('.chip[data-g="streamers"]');
   if (sc) sc.lastChild.textContent = KANAAL === "dieren" ? "Feiten" : "Streamers";
@@ -1182,11 +1271,12 @@ function kiesKanaal(id) {
   document.getElementById("afspelen").textContent = "▶ Laatste run afspelen";
   gekozen = null; N = [];
   document.getElementById("info").innerHTML = '<span class="grijs">Tik op iets om te zien wat het is en waarmee het verbonden is.</span>';
-  if (RAW) { D = id === "dieren" ? RAW.dieren : RAW; tekenKanalen(); tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D); bouwNet(D); }
+  if (RAW) { D = id === "dieren" ? RAW.dieren : RAW; tekenKanalen(); tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D); tekenVolgende(D); tekenProblemen(D); tekenCijfers(D); bouwNet(D); }
 }
 zetAgents();
 document.getElementById("afspelen").onclick = () => (A.replay ? stopReplay() : speelLaatsteRun());
 setInterval(() => { if (D && !document.hidden) tekenTegels(D); }, 800);
+setInterval(() => { if (D && !document.hidden) tekenVolgende(D); }, 30000);
 
 maatNet(); haal(); setInterval(haal, ONLINE ? 30000 : 5000); requestAnimationFrame(stap);
 </script>
