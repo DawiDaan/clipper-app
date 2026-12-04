@@ -489,10 +489,10 @@ function tekenStatisch(d) {
   const volgende = vr ? `${vr.dag === "vandaag" ? "" : "MORGEN "}${vr.tijd}` : "-";
   s += `<g transform="matrix(.894,.447,0,1,${bx},${by})">
     <rect x="0" y="0" width="110" height="52" rx="3" fill="#121838" stroke="#2f3a78" stroke-width="1.5"/>
-    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">${esc((d.kanaal?.naam || "5 Star Vice").toUpperCase().slice(0, 12))}</text>
-    <text id="bordLive" x="70" y="12" font-size="6" fill="#8a93c4" font-family="monospace">● RUST</text>
+    <text x="8" y="12" font-size="${(d.kanaal?.naam || "").length > 12 ? 5.6 : 7}" fill="#ff3fa4" font-family="monospace" font-weight="700">${esc((d.kanaal?.naam || "5 Star Vice").toUpperCase().slice(0, 16))}</text>
+    <text id="bordLive" x="80" y="23" font-size="5.5" fill="#8a93c4" font-family="monospace">● RUST</text>
     <text x="8" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">VANDAAG</text>
-    <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/3</text>
+    <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/${(d.slots || []).length || 3}</text>
     <text x="46" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">UPLOAD</text>
     <text x="46" y="33" font-size="8" fill="#00e0ff" font-family="monospace" font-weight="700">AUTO</text>
     <text x="46" y="44" font-size="5.5" fill="#aab2dd" font-family="monospace">RUN ${esc(volgende)}</text>
@@ -1137,7 +1137,7 @@ const tijd = (ms) => { const d = new Date(ms), v = new Date(); const t = d.toLoc
 function tekenLijsten(d) {
   const ingepland = d.vandaag.filter((w) => w.youtube).length;
   document.getElementById("cijfers").innerHTML =
-    `<div class="cijfer"><b>${d.vandaag.length}/3</b><span>clips vandaag</span></div>` +
+    `<div class="cijfer"><b>${d.vandaag.length}/${(d.slots || []).length || 3}</b><span>${KANAAL === "dieren" ? "video's" : "clips"} vandaag</span></div>` +
     `<div class="cijfer"><b>${ingepland}</b><span>op YouTube</span></div>` +
     `<div class="cijfer"><b>${d.volgendeRun ? d.volgendeRun.tijd : "-"}</b><span>volgende run${d.volgendeRun?.dag === "morgen" ? " (morgen)" : ""}</span></div>`;
   document.getElementById("komend").innerHTML = d.komend.length ? d.komend.map((w) =>
