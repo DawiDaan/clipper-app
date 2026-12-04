@@ -45,6 +45,11 @@
   @keyframes gloed { 50% { opacity: .55; } }
   .ballon { animation: zweef 2s ease-in-out infinite; transform-box: fill-box; }
   @keyframes zweef { 50% { transform: translateY(-3px); } }
+  .kanalen { display: flex; gap: 8px; margin: 12px 0 0; overflow-x: auto; }
+  .kanaal-knop { border: 1px solid var(--rand); background: var(--bg2); color: var(--zacht); font: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .kanaal-knop.aan { color: #fff; border-color: var(--roze); box-shadow: 0 0 0 1px var(--roze) inset; }
+  .live-stip { width: 8px; height: 8px; border-radius: 50%; background: var(--groen); display: inline-block; }
   .knoppen { display: flex; justify-content: center; margin: 2px 0 10px; }
   .tegels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
   .tegel { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 10px; min-height: 74px; cursor: pointer; }
@@ -116,8 +121,8 @@
       <button class="aan" data-tab="kantoor">Kantoor</button>
       <button data-tab="brein">Brein</button>
     </div>
-    <div class="kanaal">5 STAR <b>VICE</b></div>
   </header>
+  <div class="kanalen" id="kanalen"></div>
   <div class="stand"><span class="stip" id="stip"></span><span id="standTekst">Verbinden…</span></div>
 
   <section class="scherm aan" id="kantoor">
@@ -157,7 +162,26 @@ const AGENTS = [
   { id: "planner",       naam: "Planner",       kleur: "#ffa94d", haar: "#2b1b10", huid: "#8d5524", rol: "Kiest de beste clips en plant ze op 16:30, 19:30 en 22:30." },
   { id: "uploader",      naam: "Uploader",      kleur: "#7cf2c8", haar: "#e6c27a", huid: "#ffdbac", rol: "Zet de clips ingepland op YouTube." },
 ];
-const AG = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
+const AGENTS_VICE = AGENTS.slice();
+const AGENTS_DIEREN = [
+  { id: "kiezer",     naam: "Feitenkiezer", kleur: "#ffd60a", haar: "#3a2414", huid: "#f1c27d", rol: "Kiest het volgende dierenfeit uit de feitenbank." },
+  { id: "stem",       naam: "Stem",         kleur: "#ff7a59", haar: "#151515", huid: "#c68642", rol: "Spreekt het script in met een Engelse AI-stem." },
+  { id: "beelden",    naam: "Beeldzoeker",  kleur: "#3bff6e", haar: "#d9a441", huid: "#ffdbac", rol: "Zoekt passende dierenvideo's op Pixabay." },
+  { id: "monteur",    naam: "Monteur",      kleur: "#ff3fa4", haar: "#7a4b1e", huid: "#e0ac69", rol: "Monteert de Short met hook en ondertitels." },
+  { id: "d_planner",  naam: "Planner",      kleur: "#00e0ff", haar: "#2b1b10", huid: "#8d5524", rol: "Plant de Shorts in op 15:30, 18:30 en 21:30." },
+  { id: "d_uploader", naam: "Uploader",     kleur: "#c792ff", haar: "#e6c27a", huid: "#f1c27d", rol: "Zet de Shorts ingepland op YouTube." },
+];
+const AG = {};
+const IDX = {};
+let KANAAL = (() => { try { return localStorage.getItem("kanaal") || "vice"; } catch { return "vice"; } })();
+function zetAgents() {
+  AGENTS.splice(0, AGENTS.length, ...(KANAAL === "dieren" ? AGENTS_DIEREN : AGENTS_VICE));
+  for (const k of Object.keys(AG)) delete AG[k];
+  for (const k of Object.keys(IDX)) delete IDX[k];
+  AGENTS.forEach((a, i) => { AG[a.id] = a; IDX[a.id] = i; });
+}
+const EERSTE = () => AGENTS[0].id, LAATSTE = () => AGENTS.at(-1).id, VOORLAATSTE = () => AGENTS.at(-2).id;
+let RAW = null;
 let D = null;
 const ONLINE = !/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname) && location.protocol === "https:";
 
@@ -179,7 +203,6 @@ function box(x, y, z, w, d, h, top, l, r, extra = "") {
          poly(pts([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), l, extra);
 }
 const PLEKKEN = [[2.2, 2.4], [4.9, 2.4], [7.6, 2.4], [2.2, 5.0], [4.9, 5.0], [7.6, 5.0], [2.2, 7.6], [4.9, 7.6], [7.6, 7.6]];
-const IDX = Object.fromEntries(AGENTS.map((a, i) => [a.id, i]));
 const STOEL = (id) => { const [x, y] = PLEKKEN[IDX[id]]; return [x + 0.7, y - 0.65]; };
 const TWITCH = [0.15, 1.7], YOUTUBE = [9.35, 9.35], KOFFIE = [1.15, 9.0];
 
@@ -191,10 +214,12 @@ const OVERDRACHT = {
   "regisseur>planner": "Shorts", "piekjager>scout": "geen pieken", "scout>planner": "klaar met zoeken",
   "titelmaker>planner": "titel", "planner>titelmaker": "beste clip", "planner>uploader": "planning",
   "titelmaker>uploader": "titel + clip", "uploader>youtube": "Short", "chatlezer>scout": "chat mislukt",
+  "kiezer>stem": "script", "stem>beelden": "stem", "beelden>monteur": "beelden", "monteur>d_planner": "Short",
+  "d_planner>kiezer": "volgende", "d_planner>d_uploader": "planning", "kiezer>d_uploader": "klaar", "monteur>kiezer": "fout, volgende",
 };
 const label = (van, naar, streamer) => {
   const l = OVERDRACHT[`${van}>${naar}`] || "taak";
-  return streamer && /stream|chat|pieken|clip/.test(l) ? `${l} ${streamer}` : l;
+  return streamer && /stream|chat|pieken|clip|script|beelden/.test(l) ? `${l} ${streamer}` : l;
 };
 
 // ---- animatietoestand
@@ -250,17 +275,18 @@ function speelStap() {
   const klaarMet = (wacht = 0.9) => setTimeout(() => { A.bezig = false; speelStap(); }, wacht * 1000);
   const zet = () => { A.toon = st.agent === "rust" ? null : { agent: st.agent, taak: st.taak, streamer: st.streamer }; if (st.agent !== "rust") A.gedaan.add(st.agent); };
 
-  if (st.agent === "scout" && st.taak === "start de run") A.gedaan = new Set();
+  if (st.agent === EERSTE() && st.taak === "start de run") A.gedaan = new Set();
+  st.streamer = st.streamer || st.dier;
   if (st.agent === "rust") {
-    if (vorige === "uploader" || vorige === "planner") vlieg(vorige, "youtube", "Short");
+    if (vorige === LAATSTE() || vorige === VOORLAATSTE()) vlieg(vorige, "youtube", "Short");
     zet(); return klaarMet(1.6);
   }
-  if (st.agent === "scout" && (!vorige || vorige === "scout" || vorige === "rust")) {      // Twitch levert een stream
-    zet(); vlieg("twitch", "scout", st.streamer ? `stream ${st.streamer}` : "streams"); return klaarMet(1.8);
+  if (st.agent === EERSTE() && (!vorige || vorige === EERSTE() || vorige === "rust")) {      // de bron levert werk aan
+    zet(); vlieg("twitch", EERSTE(), KANAAL === "dieren" ? (st.dier ? `feit ${st.dier}` : "feiten") : st.streamer ? `stream ${st.streamer}` : "streams"); return klaarMet(1.8);
   }
   if (!vorige || vorige === st.agent || !AG[vorige]) {
-    if (st.agent === "uploader" && vorige === "uploader") vlieg("uploader", "youtube", "Short");
-    zet(); return klaarMet(st.agent === "uploader" ? 1.8 : 1.1);
+    if (st.agent === LAATSTE() && vorige === LAATSTE()) vlieg(LAATSTE(), "youtube", "Short");
+    zet(); return klaarMet(st.agent === LAATSTE() ? 1.8 : 1.1);
   }
   // vorige agent brengt het werk naar de volgende
   const kleur = AG[vorige].kleur, lab = label(vorige, st.agent, st.streamer);
@@ -276,7 +302,7 @@ function speelStap() {
 
 function vlieg(van, naar, lab) {
   const p = (w) => w === "twitch" ? [...TWITCH, 30] : w === "youtube" ? [YOUTUBE[0], YOUTUBE[1], 14] : [...STOEL(w), 26];
-  A.vliegers.push({ van: p(van), naar: p(naar), t0: nuS(), duur: 1.4, label: lab, kleur: van === "twitch" ? "#9146ff" : "#ff0033" });
+  A.vliegers.push({ van: p(van), naar: p(naar), t0: nuS(), duur: 1.4, label: lab, kleur: van === "twitch" ? (D?.kanaal?.bronKleur || "#9146ff") : "#ff0033" });
 }
 
 // nieuwe activiteit uit de data in de rij zetten
@@ -297,7 +323,7 @@ function verwerk(d) {
 function speelLaatsteRun() {
   if (!D) return;
   const chrono = [...D.activiteit].reverse();
-  let begin = chrono.map((r) => r.agent === "scout" && r.taak === "start de run").lastIndexOf(true);
+  let begin = chrono.map((r) => r.agent === EERSTE() && r.taak === "start de run").lastIndexOf(true);
   if (begin < 0) begin = 0;
   const stappen = chrono.slice(begin);
   if (!stappen.length) return;
@@ -399,7 +425,7 @@ function tekenStatisch(d) {
   let s = `<defs>
     <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lucht[0]}"/><stop offset="1" stop-color="${lucht[1]}"/></linearGradient>
     <linearGradient id="vloer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8925a"/><stop offset="1" stop-color="#a8743f"/></linearGradient>
-    <radialGradient id="tw" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#c9a6ff"/><stop offset="1" stop-color="#6c2bd9"/></radialGradient>
+    <radialGradient id="tw" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="${KANAAL === "dieren" ? "#fff3a6" : "#c9a6ff"}"/><stop offset="1" stop-color="${KANAAL === "dieren" ? "#e0a800" : "#6c2bd9"}"/></radialGradient>
   </defs>`;
   s += poly(pts([0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]), "#1c2346");
   s += poly(pts([0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]), "#232b55");
@@ -420,7 +446,7 @@ function tekenStatisch(d) {
   // Twitch-poort (links) waar de streams binnenkomen
   s += poly(pts([0, 0.9, 6], [0, 2.5, 6], [0, 2.5, 50], [0, 0.9, 50]), "#2a1458");
   s += poly(pts([0, 1.05, 8], [0, 2.35, 8], [0, 2.35, 48], [0, 1.05, 48]), "url(#tw)", 'class="gloed"');
-  s += `<g transform="matrix(.894,-.447,0,1,${iso(0, 2.3, 30)[0]},${iso(0, 2.3, 30)[1]})"><text x="0" y="0" font-size="6.5" fill="#fff" font-family="monospace" font-weight="700">TWITCH</text></g>`;
+  s += `<g transform="matrix(.894,-.447,0,1,${iso(0, 2.3, 30)[0]},${iso(0, 2.3, 30)[1]})"><text x="0" y="0" font-size="6.5" fill="${KANAAL === "dieren" ? "#0a0f24" : "#fff"}" font-family="monospace" font-weight="700">${esc(d.kanaal?.bron || "TWITCH")}</text></g>`;
   // vloer
   s += poly(pts([0, 0], [W, 0], [W, W], [0, W]), "url(#vloer)");
   for (let k = 1; k < 10; k++) s += `<polyline points="${pts([k, 0], [k, W])}" stroke="#8d5f30" stroke-width=".5" fill="none" opacity=".55"/>`;
@@ -435,7 +461,7 @@ function tekenStatisch(d) {
   const volgende = vr ? `${vr.dag === "vandaag" ? "" : "MORGEN "}${vr.tijd}` : "-";
   s += `<g transform="matrix(.894,.447,0,1,${bx},${by})">
     <rect x="0" y="0" width="110" height="52" rx="3" fill="#121838" stroke="#2f3a78" stroke-width="1.5"/>
-    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">5 STAR VICE</text>
+    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">${esc((d.kanaal?.naam || "5 Star Vice").toUpperCase().slice(0, 12))}</text>
     <text id="bordLive" x="70" y="12" font-size="6" fill="#8a93c4" font-family="monospace">● RUST</text>
     <text x="8" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">VANDAAG</text>
     <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/3</text>
@@ -452,8 +478,8 @@ function tekenStatisch(d) {
   // poster
   const [px2, py2] = iso(2.6, 0, 66);
   s += `<g transform="matrix(.894,.447,0,1,${px2},${py2})"><rect width="26" height="34" rx="2" fill="#0a0f24" stroke="#ff3fa4" stroke-width="1.2"/>
-        <text x="13" y="16" font-size="8" text-anchor="middle" fill="#ff3fa4" font-weight="800" font-family="sans-serif">VICE</text>
-        <text x="13" y="25" font-size="5" text-anchor="middle" fill="#e8ebff" font-family="sans-serif">5 STAR</text></g>`;
+        ${KANAAL === "dieren" ? `<text x="13" y="21" font-size="14" text-anchor="middle">🐾</text>` : `<text x="13" y="16" font-size="8" text-anchor="middle" fill="#ff3fa4" font-weight="800" font-family="sans-serif">VICE</text>
+        <text x="13" y="25" font-size="5" text-anchor="middle" fill="#e8ebff" font-family="sans-serif">5 STAR</text>`}</g>`;
   document.getElementById("laagStatisch").innerHTML = s;
 }
 
@@ -619,7 +645,7 @@ function gedaanDezeRun(d) {
   const set = new Set();
   for (const r of d.activiteit) {          // nieuwste eerst; stop bij het begin van deze run
     set.add(r.agent);
-    if (r.agent === "scout" && r.taak === "start de run") break;
+    if (r.agent === EERSTE() && r.taak === "start de run") break;
   }
   return set;
 }
@@ -653,6 +679,10 @@ const UITLEG = {
     stappen: ["Uploadt de video naar YouTube", "Plant hem in op 16:30, 19:30 of 22:30", "Niet voor kinderen, Gaming, Engels"],
     krijgt: ["titelmaker", "titel + clip"], geeft: ["youtube", "Short"], tools: ["YouTube API"], regels: ["Wacht bij de daglimiet tot de volgende run"] },
 };
+Object.assign(UITLEG, {
+  kiezer: { geeft: ["stem", "script"] }, stem: { geeft: ["beelden", "stem + script"] }, beelden: { geeft: ["monteur", "beelden"] },
+  monteur: { geeft: ["d_planner", "Short"] }, d_planner: { geeft: ["d_uploader", "planning"] }, d_uploader: { geeft: ["youtube", "Short"] },
+});
 const NAAM = (id) => AG[id]?.naam || ({ twitch: "Twitch", youtube: "YouTube" }[id]) || id;
 
 const KORT = {
@@ -661,6 +691,8 @@ const KORT = {
   ondertitelaar: "Maakt de ondertitels", regisseur: "Monteert de Short: hook, ondertitels, replay",
   titelmaker: "Schrijft titel, beschrijving en tags", planner: "Kiest de beste clips en het tijdstip",
   uploader: "Zet de Shorts ingepland op YouTube",
+  kiezer: "Kiest het volgende dierenfeit", stem: "Spreekt het script in met een AI-stem", beelden: "Zoekt dierenvideo's op Pixabay",
+  monteur: "Monteert de Short: hook, ondertitels, zoom", d_planner: "Plant in op 15:30, 18:30 of 21:30", d_uploader: "Zet de Shorts ingepland op YouTube",
 };
 function toonAgent(id) {
   if (!AG[id]) return;
@@ -721,7 +753,8 @@ const GROEPEN = {
   regels:    { naam: "Regels",    kleur: "#ffa94d" },
   systeem:   { naam: "Systeem",   kleur: "#2dd4bf" },
 };
-const ICOON = { scout: "🔭", chatlezer: "💬", piekjager: "📈", knipper: "✂️", ondertitelaar: "📝", regisseur: "🎬", titelmaker: "✍️", planner: "📅", uploader: "🚀" };
+const ICOON = { scout: "🔭", chatlezer: "💬", piekjager: "📈", knipper: "✂️", ondertitelaar: "📝", regisseur: "🎬", titelmaker: "✍️", planner: "📅", uploader: "🚀",
+  kiezer: "📚", stem: "🎙️", beelden: "🎞️", monteur: "🎬", d_planner: "📅", d_uploader: "🚀" };
 const uit = new Set();
 let N = [], E = [], gekozen = null, warm = 1;
 let LAY = { h: 800 };
@@ -729,12 +762,14 @@ let LAY = { h: 800 };
 function bouwNet(d) {
   const nodes = [];
   const add = (n) => nodes.push(n);
-  add({ id: "kern", groep: "kern", naam: "Clipper", info: "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van." });
-  add({ id: "twitch", groep: "kern", naam: "Twitch", info: "Hier komen de streams binnen: VODs via yt-dlp, chat via TwitchDownloader." });
+  const DI = KANAAL === "dieren";
+  add({ id: "kern", groep: "kern", naam: DI ? "Dierenbrein" : "Clipper", info: DI ? "Maakt elke dag om 11:05 drie Engelse dierenfacts-Shorts en plant ze in." : "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van." });
+  add({ id: "twitch", groep: "kern", naam: DI ? "Feitenbank" : "Twitch", info: DI ? `${d.totaal.feiten || 0} gecontroleerde dierenfeiten, ${d.totaal.feitenOver ?? "?"} nog niet gebruikt.` : "Hier komen de streams binnen: VODs via yt-dlp, chat via TwitchDownloader." });
   AGENTS.forEach((a) => add({ id: "ag:" + a.id, groep: "agents", naam: a.naam, info: a.rol, ag: a.id }));
-  add({ id: "kanaal", groep: "kanaal", naam: "5 Star Vice", info: `Je YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.` });
-  for (const s of d.streamers) add({ id: "st:" + s.login, groep: "streamers", naam: s.naam, info: `twitch.tv/${s.login} · ${s.cam ? "webcam ingesteld (layout A: split)" : "geen webcam (layout B: zoom)"}` });
+  add({ id: "kanaal", groep: "kanaal", naam: d.kanaal?.naam || "5 Star Vice", info: `Je YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.` });
+  for (const s of d.streamers) add({ id: "st:" + s.login, groep: "streamers", naam: s.naam, info: s.info || `twitch.tv/${s.login} · ${s.cam ? "webcam ingesteld (layout A: split)" : "geen webcam (layout B: zoom)"}` });
   const sat = (groep, lijst) => lijst.forEach(([naam, info, ag], k) => add({ id: groep.slice(0, 2) + ":" + k, groep, naam, info, bij: ag }));
+  if (!DI) {
   sat("regels", [
     ["Stream ≤ 24 u", "Alleen streams die minder dan 24 u geleden eindigden.", "scout"],
     ["Chatpiek ≥ 3,5x", "Score per 15 s t.o.v. de vorige 5 min, minstens 30 berichten.", "piekjager"],
@@ -763,13 +798,37 @@ function bouwNet(d) {
     ["Wachtrij", `${d.komend.length} clip(s) klaar of ingepland.`, "planner"],
     ["YouTube API", "Upload + inplannen, niet voor kinderen, Gaming, Engels.", "uploader"],
   ]);
+  } else {
+  sat("regels", [
+    ["Engels", "Stem, ondertitels en titels in het Engels.", "stem"],
+    ["Nooit 2x zelfde dier", "Twee keer na elkaar hetzelfde dier wordt overgeslagen.", "kiezer"],
+    ["Beeld niet hergebruiken", "Een stockvideo wordt maar één keer gebruikt.", "beelden"],
+    ["-14 LUFS", "Geluid altijd even luid.", "monteur"],
+    ["Max 3 per dag", "15:30, 18:30 en 21:30.", "d_planner"],
+  ]);
+  sat("formats", [
+    ["Gele hookbalk", "Zwart op geel, eerste 3 s.", "monteur"],
+    ["Ondertitels", "Max 2 woorden, huidig woord geel.", "monteur"],
+    ["Lichte zoom", "Elk beeld zoomt langzaam in.", "monteur"],
+    ["Follow-einde", "FOLLOW FOR DAILY ANIMAL FACTS.", "monteur"],
+  ]);
+  sat("systeem", [
+    ["Taakplanner", "Elke dag om 11:05.", "kern"],
+    ["Logboek", "dieren\\log.txt.", "kern"],
+    ["Edge AI-stem", "Gratis Engelse stem van Microsoft.", "stem"],
+    ["Pixabay", "Gratis stockvideo's van dieren.", "beelden"],
+    ["ffmpeg", "Monteren en renderen.", "monteur"],
+    ["Wachtrij", `${d.komend.length} Short(s) klaar of ingepland.`, "d_planner"],
+    ["YouTube API", "Upload + inplannen, Pets & Animals, Engels.", "d_uploader"],
+  ]);
+  }
   N = nodes;
   E = [];
   const id = (x) => N.find((n) => n.id === x);
   E.push([id("kern"), id("twitch"), "spine"]);
-  E.push([id("twitch"), id("ag:scout"), "spine"]);
+  E.push([id("twitch"), id("ag:" + EERSTE()), "spine"]);
   AGENTS.forEach((a, i) => i && E.push([id("ag:" + AGENTS[i - 1].id), id("ag:" + a.id), "spine"]));
-  E.push([id("ag:uploader"), id("kanaal"), "spine"]);
+  E.push([id("ag:" + LAATSTE()), id("kanaal"), "spine"]);
   for (const n of N) {
     if (n.groep === "streamers") E.push([n, id("twitch"), "st"]);
     if (n.bij) E.push([n.bij === "kern" ? id("kern") : id("ag:" + n.bij), n, "sat"]);
@@ -885,7 +944,8 @@ function tekenBrein() {
     if (soort === "spine") {
       const y1 = a.y + (a.h ? a.h / 2 : a.id === "kern" ? a.r + 22 : a.r || 0), y2 = b.y - (b.h ? b.h / 2 : b.r || 0);
       const g = ctx.createLinearGradient(0, y1, 0, y2);
-      const ka = a.ag ? AG[a.ag].kleur : a.id === "twitch" ? "#9146ff" : "#ffffff", kb = b.ag ? AG[b.ag].kleur : b.id === "kanaal" ? "#ff3fa4" : "#9146ff";
+      const bk2 = D?.kanaal?.bronKleur || "#9146ff";
+      const ka = a.ag ? AG[a.ag].kleur : a.id === "twitch" ? bk2 : "#ffffff", kb = b.ag ? AG[b.ag].kleur : b.id === "kanaal" ? "#ff3fa4" : bk2;
       g.addColorStop(0, ka); g.addColorStop(1, kb);
       ctx.strokeStyle = g; ctx.globalAlpha = gekozen && !hl ? 0.25 : 0.55; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(cx, y1); ctx.lineTo(cx, y2); ctx.stroke();
@@ -934,8 +994,8 @@ function tekenBrein() {
   kg.addColorStop(0, "#ffd1ec"); kg.addColorStop(0.5, "#ff3fa4"); kg.addColorStop(1, "#7a2cff");
   ctx.shadowColor = "#ff3fa4"; ctx.shadowBlur = 30; ctx.fillStyle = kg;
   ctx.beginPath(); ctx.arc(k.x, k.y, k.r + Math.sin(t * 2) * 1.2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.font = "24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧠", k.x, k.y + 1);
-  ctx.font = "800 11px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText("CLIPPER BREIN", k.x, k.y + k.r + 14);
+  ctx.font = "24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(KANAAL === "dieren" ? "🐾" : "🧠", k.x, k.y + 1);
+  ctx.font = "800 11px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText(KANAAL === "dieren" ? "DIERENBREIN" : "CLIPPER BREIN", k.x, k.y + k.r + 14);
   ctx.globalAlpha = 1;
 
   // streamers
@@ -943,9 +1003,10 @@ function tekenBrein() {
   // twitch
   const tw = N.find((n) => n.id === "twitch");
   ctx.globalAlpha = dim(tw) ? 0.35 : 1;
-  ctx.shadowColor = "#9146ff"; ctx.shadowBlur = 18; ctx.fillStyle = "#9146ff";
+  const bk = D?.kanaal?.bronKleur || "#9146ff";
+  ctx.shadowColor = bk; ctx.shadowBlur = 18; ctx.fillStyle = bk;
   rrect(tw.x - 34, tw.y - 13, 68, 26, 8); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.font = "800 12px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("TWITCH", tw.x, tw.y + 0.5);
+  ctx.font = "800 12px system-ui, sans-serif"; ctx.fillStyle = KANAAL === "dieren" ? "#0a0f24" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(D?.kanaal?.bron || "TWITCH", tw.x, tw.y + 0.5);
   ctx.globalAlpha = 1;
 
   // agents als kaarten
@@ -982,7 +1043,7 @@ function tekenBrein() {
   ctx.shadowColor = "#ff0033"; ctx.shadowBlur = 24; ctx.fillStyle = "#ff0033";
   rrect(kan.x - 26, kan.y - 18, 52, 36, 10); ctx.fill(); ctx.shadowBlur = 0;
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(kan.x - 6, kan.y - 9); ctx.lineTo(kan.x - 6, kan.y + 9); ctx.lineTo(kan.x + 10, kan.y); ctx.fill();
-  ctx.font = "800 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText("5 STAR VICE", kan.x, kan.y + 32);
+  ctx.font = "800 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText((D?.kanaal?.naam || "5 Star Vice").toUpperCase(), kan.x, kan.y + 32);
   ctx.globalAlpha = 1;
   // satellieten
   for (const n of N.filter((n) => ["regels", "formats", "systeem"].includes(n.groep) && zichtbaar(n)))
@@ -1086,11 +1147,16 @@ function tekenStand(d) {
 async function haal() {
   try {
     const r = await fetch(ONLINE ? "data.json?t=" + Date.now() : "/api/data", { cache: "no-store" });
-    D = await r.json();
-    if (ONLINE) {                     // app op GitHub: stand kan oud zijn als de pc uit staat
-      D.oud = Date.now() - D.nu;
-      if (D.oud > 20 * 60 * 1000) D.actief = false;
+    RAW = await r.json();
+    for (const x of [RAW, RAW.dieren].filter(Boolean)) {
+      if (ONLINE) {                   // app op GitHub: stand kan oud zijn als de pc uit staat
+        x.oud = Date.now() - x.nu;
+        if (x.oud > 20 * 60 * 1000) x.actief = false;
+      }
     }
+    if (KANAAL === "dieren" && !RAW.dieren) KANAAL = "vice";
+    D = KANAAL === "dieren" ? RAW.dieren : RAW;
+    tekenKanalen();
     tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D);
     const had = N.length; bouwNet(D); if (!had) warm = 1;
     if (gekozen) selecteer(gekozen.id);
@@ -1099,6 +1165,26 @@ async function haal() {
     document.getElementById("stip").classList.remove("live");
   }
 }
+function tekenKanalen() {
+  const k = [["vice", RAW?.kanaal?.naam || "5 Star Vice", "🎮"], ["dieren", RAW?.dieren?.kanaal?.naam || "Animal Facts", "🐾"]];
+  document.getElementById("kanalen").innerHTML = k.map(([id, naam, ic]) => {
+    const dd = id === "dieren" ? RAW?.dieren : RAW;
+    return `<button class="kanaal-knop ${KANAAL === id ? "aan" : ""}" onclick="kiesKanaal('${id}')">${ic} ${esc(naam)}${dd?.actief ? ' <i class="live-stip"></i>' : ""}</button>`;
+  }).join("");
+  const sc = document.querySelector('.chip[data-g="streamers"]');
+  if (sc) sc.lastChild.textContent = KANAAL === "dieren" ? "Feiten" : "Streamers";
+}
+function kiesKanaal(id) {
+  if (id === KANAAL) return;
+  KANAAL = id; try { localStorage.setItem("kanaal", id); } catch {}
+  zetAgents();
+  Object.assign(A, { toon: null, rij: [], lopers: [], vliegers: [], opBureau: {}, gedaan: new Set(), laatsteT: 0, bezig: false, replay: false, koffie: {}, kies: null });
+  document.getElementById("afspelen").textContent = "▶ Laatste run afspelen";
+  gekozen = null; N = [];
+  document.getElementById("info").innerHTML = '<span class="grijs">Tik op iets om te zien wat het is en waarmee het verbonden is.</span>';
+  if (RAW) { D = id === "dieren" ? RAW.dieren : RAW; tekenKanalen(); tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D); bouwNet(D); }
+}
+zetAgents();
 document.getElementById("afspelen").onclick = () => (A.replay ? stopReplay() : speelLaatsteRun());
 setInterval(() => { if (D && !document.hidden) tekenTegels(D); }, 800);
 
