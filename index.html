@@ -45,6 +45,7 @@
   @keyframes gloed { 50% { opacity: .55; } }
   .ballon { animation: zweef 2s ease-in-out infinite; transform-box: fill-box; }
   @keyframes zweef { 50% { transform: translateY(-3px); } }
+  .knoppen { display: flex; justify-content: center; margin: 2px 0 10px; }
   .tegels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
   .tegel { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 10px; min-height: 74px; cursor: pointer; }
   .tegel.actief { border-color: var(--groen); box-shadow: 0 0 0 1px var(--groen) inset; }
@@ -93,7 +94,8 @@
   <div class="stand"><span class="stip" id="stip"></span><span id="standTekst">Verbinden…</span></div>
 
   <section class="scherm aan" id="kantoor">
-    <svg class="kamer" id="kamer" viewBox="0 0 400 278" role="img" aria-label="Werkvloer met de agents"></svg>
+    <svg class="kamer" id="kamer" viewBox="0 0 400 278" role="img" aria-label="Werkvloer met de agents"><g id="laagStatisch"></g><g id="laagDyn"></g><g id="laagTop"></g></svg>
+    <div class="knoppen"><button id="afspelen" class="chip">▶ Laatste run afspelen</button></div>
     <div class="tegels" id="tegels"></div>
   </section>
 
@@ -103,6 +105,8 @@
     <div class="info" id="info"><span class="grijs">Tik op een bolletje om te zien wat het is.</span></div>
   </section>
 
+  <h2>Wie geeft wat aan wie</h2>
+  <div class="kaart" id="overdrachten"></div>
   <h2>Vandaag</h2>
   <div class="cijfers" id="cijfers"></div>
   <h2>Ingepland op YouTube</h2>
@@ -135,7 +139,7 @@ document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
   if (b.dataset.tab === "brein") { maatNet(); }
 });
 
-// ------------------------------------------------------------------ isometrische kamer
+// ------------------------------------------------------------------ isometrische kamer (geanimeerd)
 const TW = 36, TH = 18, OX = 200, OY = 84;
 const iso = (x, y, z = 0) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - z];
 const pts = (...p) => p.map((q) => iso(...q).map((n) => n.toFixed(1)).join(",")).join(" ");
@@ -146,59 +150,416 @@ function box(x, y, z, w, d, h, top, l, r, extra = "") {
          poly(pts([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), l, extra);
 }
 const PLEKKEN = [[2.2, 2.4], [4.9, 2.4], [7.6, 2.4], [2.2, 5.0], [4.9, 5.0], [7.6, 5.0], [2.2, 7.6], [4.9, 7.6], [7.6, 7.6]];
+const IDX = Object.fromEntries(AGENTS.map((a, i) => [a.id, i]));
+const STOEL = (id) => { const [x, y] = PLEKKEN[IDX[id]]; return [x + 0.7, y - 0.65]; };
+const TWITCH = [0.15, 1.7], YOUTUBE = [9.35, 9.35], KOFFIE = [1.15, 9.0];
 
-function persoon(a, x, y, actief, slaapt) {
-  const [px, py] = iso(x, y, 0);
-  const shirt = slaapt ? "#4a5280" : a.kleur;
-  const k = actief ? ' class="bob"' : "";
-  return `<g${k}>
-    <rect x="${px - 6}" y="${py - 30}" width="12" height="12" rx="2" fill="${shirt}"/>
-    <rect x="${px - 5}" y="${py - 41}" width="10" height="11" rx="2" fill="${a.huid}"/>
-    <rect x="${px - 5.5}" y="${py - 42.5}" width="11" height="4.5" rx="2" fill="${a.haar}"/>
-    ${slaapt ? `<rect x="${px - 3}" y="${py - 35}" width="2.2" height="0.9" fill="#222"/><rect x="${px + 1}" y="${py - 35}" width="2.2" height="0.9" fill="#222"/>`
-             : `<rect x="${px - 3}" y="${py - 35.5}" width="1.8" height="1.8" fill="#222"/><rect x="${px + 1.2}" y="${py - 35.5}" width="1.8" height="1.8" fill="#222"/>`}
-    <rect x="${px - 8}" y="${py - 22}" width="3" height="7" rx="1" fill="${shirt}"/>
-    <rect x="${px + 5}" y="${py - 22}" width="3" height="7" rx="1" fill="${shirt}"/>
-  </g>`;
+// wat geeft wie aan wie
+const OVERDRACHT = {
+  "twitch>scout": "nieuwe stream", "scout>chatlezer": "stream", "chatlezer>piekjager": "chat",
+  "piekjager>knipper": "pieken", "knipper>ondertitelaar": "clip", "ondertitelaar>regisseur": "ondertitels",
+  "regisseur>knipper": "volgende piek", "regisseur>titelmaker": "Short", "regisseur>scout": "klaar",
+  "regisseur>planner": "Shorts", "piekjager>scout": "geen pieken", "scout>planner": "klaar met zoeken",
+  "titelmaker>planner": "titel", "planner>titelmaker": "beste clip", "planner>uploader": "planning",
+  "titelmaker>uploader": "titel + clip", "uploader>youtube": "Short", "chatlezer>scout": "chat mislukt",
+};
+const label = (van, naar, streamer) => {
+  const l = OVERDRACHT[`${van}>${naar}`] || "taak";
+  return streamer && /stream|chat|pieken|clip/.test(l) ? `${l} ${streamer}` : l;
+};
+
+// ---- animatietoestand
+const A = {
+  toon: null,            // { agent, taak } wat het kantoor nu laat zien
+  rij: [],               // overdrachten die nog afgespeeld moeten worden
+  lopers: [],            // { id, pad, t0, duur, pakje, klaar() }
+  vliegers: [],          // { van:[x,y,z], naar:[x,y,z], t0, duur, label, kleur }
+  opBureau: {},          // id -> { label, kleur, t0 }
+  gedaan: new Set(),
+  laatsteT: 0,           // tijd van de laatste verwerkte activiteit
+  bezig: false, replay: false, start: performance.now() / 1000,
+  koffie: {},            // id -> true als hij koffie haalt
+};
+const nuS = () => performance.now() / 1000;
+
+function lijn(p, q) { return Math.hypot(q[0] - p[0], q[1] - p[1]); }
+function opPad(pad, f) {              // positie op een pad (0..1)
+  const lens = pad.slice(1).map((p, i) => lijn(pad[i], p)), tot = lens.reduce((a, b) => a + b, 0) || 1;
+  let rest = f * tot;
+  for (let i = 0; i < lens.length; i++) {
+    if (rest <= lens[i]) { const k = lens[i] ? rest / lens[i] : 0; return [pad[i][0] + (pad[i + 1][0] - pad[i][0]) * k, pad[i][1] + (pad[i + 1][1] - pad[i][1]) * k]; }
+    rest -= lens[i];
+  }
+  return pad.at(-1);
+}
+const padLengte = (pad) => pad.slice(1).reduce((s, p, i) => s + lijn(pad[i], p), 0);
+
+// looproute via de gangen tussen de bureaus
+function route(van, naar) {
+  const [ax, ay] = PLEKKEN[IDX[van]], [bx, by] = PLEKKEN[IDX[naar]];
+  const s = STOEL(van);
+  const gx = ax - 0.4, gang = by + 1.32;
+  return [s, [gx, s[1]], [gx, gang], [bx + 0.95, gang]];
+}
+function routeNaar(van, punt) {
+  const [ax] = PLEKKEN[IDX[van]]; const s = STOEL(van);
+  return [s, [ax - 0.4, s[1]], [ax - 0.4, punt[1]], punt];
 }
 
-function bureau(a, i, d) {
-  const [x, y] = PLEKKEN[i];
-  const actief = d.actief && d.status?.agent === a.id;
-  const klaar = d.actief && gedaanDezeRun(d).has(a.id) && !actief;
-  const slaapt = !d.actief;
+function loop(id, pad, pakje, klaar) {
+  const duur = Math.max(1.2, padLengte(pad) / 2.6);
+  A.lopers.push({ id, pad, t0: nuS(), duur, pakje, klaar });
+}
+
+// één stap uit de activiteit afspelen
+function speelStap() {
+  if (A.bezig || !A.rij.length) return;
+  const st = A.rij.shift();
+  if (st.agent === "__einde") { setTimeout(stopReplay, 2500); return; }
+  A.bezig = true;
+  const vorige = A.toon?.agent;
+  const klaarMet = (wacht = 0.9) => setTimeout(() => { A.bezig = false; speelStap(); }, wacht * 1000);
+  const zet = () => { A.toon = st.agent === "rust" ? null : { agent: st.agent, taak: st.taak, streamer: st.streamer }; if (st.agent !== "rust") A.gedaan.add(st.agent); };
+
+  if (st.agent === "scout" && st.taak === "start de run") A.gedaan = new Set();
+  if (st.agent === "rust") {
+    if (vorige === "uploader" || vorige === "planner") vlieg(vorige, "youtube", "Short");
+    zet(); return klaarMet(1.6);
+  }
+  if (st.agent === "scout" && (!vorige || vorige === "scout" || vorige === "rust")) {      // Twitch levert een stream
+    zet(); vlieg("twitch", "scout", st.streamer ? `stream ${st.streamer}` : "streams"); return klaarMet(1.8);
+  }
+  if (!vorige || vorige === st.agent || !AG[vorige]) {
+    if (st.agent === "uploader" && vorige === "uploader") vlieg("uploader", "youtube", "Short");
+    zet(); return klaarMet(st.agent === "uploader" ? 1.8 : 1.1);
+  }
+  // vorige agent brengt het werk naar de volgende
+  const kleur = AG[vorige].kleur, lab = label(vorige, st.agent, st.streamer);
+  const pad = route(vorige, st.agent);
+  A.toon = { agent: null, taak: "", streamer: st.streamer };
+  loop(vorige, pad, { label: lab, kleur }, () => {
+    A.opBureau[st.agent] = { label: lab, kleur, t0: nuS() };
+    zet();
+    loop(vorige, [...pad].reverse(), null, null);
+    klaarMet(0.8);
+  });
+}
+
+function vlieg(van, naar, lab) {
+  const p = (w) => w === "twitch" ? [...TWITCH, 30] : w === "youtube" ? [YOUTUBE[0], YOUTUBE[1], 14] : [...STOEL(w), 26];
+  A.vliegers.push({ van: p(van), naar: p(naar), t0: nuS(), duur: 1.4, label: lab, kleur: van === "twitch" ? "#9146ff" : "#ff0033" });
+}
+
+// nieuwe activiteit uit de data in de rij zetten
+function verwerk(d) {
+  if (A.replay) return;
+  const chrono = [...d.activiteit].reverse();
+  if (!A.laatsteT) {            // eerste keer: alleen de huidige stand, niets naspelen
+    A.laatsteT = chrono.length ? chrono.at(-1).t : 1;
+    A.toon = d.actief && d.status ? { agent: d.status.agent, taak: d.status.taak, streamer: d.status.streamer } : null;
+    if (d.actief) A.gedaan = gedaanDezeRun(d);
+    return;
+  }
+  for (const r of chrono) if (r.t > A.laatsteT) { A.rij.push(r); A.laatsteT = r.t; }
+  if (A.rij.length > 12) A.rij = A.rij.slice(-12);     // niet eindeloos achterlopen
+  speelStap();
+}
+
+function speelLaatsteRun() {
+  if (!D) return;
+  const chrono = [...D.activiteit].reverse();
+  let begin = chrono.map((r) => r.agent === "scout" && r.taak === "start de run").lastIndexOf(true);
+  if (begin < 0) begin = 0;
+  const stappen = chrono.slice(begin);
+  if (!stappen.length) return;
+  A.replay = true; A.rij = []; A.lopers = []; A.vliegers = []; A.toon = null; A.gedaan = new Set(); A.bezig = false;
+  A.rij.push(...stappen.slice(0, 60));
+  A.rij.push({ agent: "__einde" });
+  document.getElementById("afspelen").textContent = "⏹ Stop";
+  speelStap();
+}
+function stopReplay() {
+  if (D) setTimeout(() => tekenStand(D), 0);
+  A.replay = false; A.rij = []; A.lopers = []; A.vliegers = []; A.bezig = false;
+  A.toon = D?.actief ? { agent: D.status.agent, taak: D.status.taak } : null;
+  A.gedaan = D?.actief ? gedaanDezeRun(D) : new Set();
+  document.getElementById("afspelen").textContent = "▶ Laatste run afspelen";
+}
+
+// ---- tekenen
+function figuur(a, px, py, o) {
+  const st = 'stroke="#0a0f24" stroke-width=".6"';
+  const shirt = o.slaapt ? "#4a5280" : a.kleur, t = o.t;
   let s = "";
-  // stoel + persoon achter het bureau
-  s += box(x + 0.35, y - 0.95, 0, 0.7, 0.6, 6, "#2a2f45", "#1d2133", "#24293d");
-  s += persoon(a, x + 0.7, y - 0.65, actief, slaapt);
-  // bureau
+  const voet = o.zit ? py - 18 : py - 2;
+  if (!o.zit) {
+    const sw = o.loopt ? Math.sin(t * 13) * 2.3 : 0;
+    s += `<ellipse cx="${px}" cy="${py}" rx="7" ry="2.6" fill="#000" opacity=".22"/>`;
+    s += `<rect x="${(px - 4.6 + sw).toFixed(1)}" y="${voet - 9}" width="3.8" height="9" rx="1" fill="#2b3050" ${st}/>`;
+    s += `<rect x="${(px + 0.8 - sw).toFixed(1)}" y="${voet - 9}" width="3.8" height="9" rx="1" fill="#2b3050" ${st}/>`;
+  }
+  const b = o.zit ? voet : voet - 9;
+  const bob = o.loopt ? Math.abs(Math.sin(t * 13)) * 1.3 : o.typen ? Math.sin(t * 7) * 0.4 : Math.sin(t * 1.3 + o.seed) * 0.3;
+  const y0 = b - 12 - bob;
+  s += `<rect x="${px - 6}" y="${y0.toFixed(1)}" width="12" height="12" rx="2.2" fill="${shirt}" ${st}/>`;
+  const arm = o.typen ? Math.sin(t * 24) * 1.7 : o.loopt ? Math.sin(t * 13) * 2 : 0;
+  if (o.draagt) {
+    s += `<rect x="${px - 8.5}" y="${(y0 + 3).toFixed(1)}" width="3" height="6" rx="1.2" fill="${shirt}" ${st}/>`;
+    s += `<rect x="${px + 5.5}" y="${(y0 + 3).toFixed(1)}" width="3" height="6" rx="1.2" fill="${shirt}" ${st}/>`;
+    s += `<rect x="${px - 5}" y="${(y0 + 3).toFixed(1)}" width="10" height="8" rx="1" fill="${o.draagt.kleur}" ${st}/>`;
+    s += `<rect x="${px - 5}" y="${(y0 + 5.5).toFixed(1)}" width="10" height="1.4" fill="#fff" opacity=".7"/>`;
+  } else {
+    s += `<rect x="${px - 8.5}" y="${(y0 + 2 + arm).toFixed(1)}" width="3" height="8" rx="1.2" fill="${shirt}" ${st}/>`;
+    s += `<rect x="${px + 5.5}" y="${(y0 + 2 - arm).toFixed(1)}" width="3" height="8" rx="1.2" fill="${shirt}" ${st}/>`;
+    if (o.mok) s += `<rect x="${px + 6}" y="${(y0 + 7).toFixed(1)}" width="3.5" height="4" rx=".8" fill="#fff" ${st}/>`;
+  }
+  s += `<rect x="${px - 5}" y="${(y0 - 11).toFixed(1)}" width="10" height="11" rx="2.2" fill="${a.huid}" ${st}/>`;
+  s += `<rect x="${px - 5.6}" y="${(y0 - 12.6).toFixed(1)}" width="11.2" height="4.6" rx="2" fill="${a.haar}"/>`;
+  const knip = ((t + o.seed * 1.7) % 4.2) < 0.13;
+  if (o.slaapt || knip) s += `<rect x="${px - 3.2}" y="${(y0 - 5.3).toFixed(1)}" width="2.4" height=".9" fill="#222"/><rect x="${px + 0.9}" y="${(y0 - 5.3).toFixed(1)}" width="2.4" height=".9" fill="#222"/>`;
+  else {
+    const kijk = o.loopt ? 0.6 : 0;
+    s += `<rect x="${(px - 3 + kijk).toFixed(1)}" y="${(y0 - 6).toFixed(1)}" width="1.9" height="1.9" fill="#222"/><rect x="${(px + 1.2 + kijk).toFixed(1)}" y="${(y0 - 6).toFixed(1)}" width="1.9" height="1.9" fill="#222"/>`;
+  }
+  return s;
+}
+
+function bureau(a, i, t) {
+  const [x, y] = PLEKKEN[i];
+  const actief = A.toon?.agent === a.id;
+  const klaar = !actief && A.gedaan.has(a.id);
+  let s = "";
+  s += `<polygon points="${pts([x - 0.1, y - 0.1], [x + 2.05, y - 0.1], [x + 2.05, y + 1.2], [x - 0.1, y + 1.2])}" fill="#000" opacity=".16"/>`;
   s += box(x, y, 9, 1.9, 1.05, 1.6, "#eef1f8", "#c5cbe0", "#d9deef");
   s += box(x + 0.15, y + 0.15, 0, 0.12, 0.12, 9, "#9aa3c3", "#7a83a6", "#8a93b5");
   s += box(x + 1.65, y + 0.8, 0, 0.12, 0.12, 9, "#9aa3c3", "#7a83a6", "#8a93b5");
-  // monitor (achterkant naar ons, scherm licht op als hij werkt)
-  const scherm = actief ? a.kleur : klaar ? "#2f6b4a" : "#1b1f33";
   s += box(x + 1.1, y + 0.2, 10.6, 0.65, 0.12, 0.6, "#555c7a", "#444a66", "#4d5372");
   s += box(x + 0.95, y + 0.1, 11.2, 0.95, 0.18, 8, "#2b3048", "#20243a", "#262b42");
-  s += `<polygon points="${pts([x + 0.95, y + 0.1, 11.8], [x + 1.9, y + 0.1, 11.8], [x + 1.9, y + 0.1, 18.6], [x + 0.95, y + 0.1, 18.6])}"
-          fill="${scherm}" ${actief ? 'class="gloed"' : ""} transform="translate(0,0)"/>`;
-  // mok + plantje-kleurtje
-  s += box(x + 0.25, y + 0.55, 10.6, 0.2, 0.2, 2.2, a.kleur, a.kleur, a.kleur, 'opacity=".85"');
-  // ballon
-  const [bx, by] = iso(x + 0.7, y - 0.65, 0);
-  if (actief) {
-    s += `<g class="ballon"><rect x="${bx - 9}" y="${by - 63}" width="18" height="13" rx="4" fill="#fff"/>
-          <polygon points="${bx - 2},${by - 50.5} ${bx + 2},${by - 50.5} ${bx},${by - 47}" fill="#fff"/>
-          <circle cx="${bx - 4}" cy="${by - 56.5}" r="1.3" fill="#333"/><circle cx="${bx}" cy="${by - 56.5}" r="1.3" fill="#333"/><circle cx="${bx + 4}" cy="${by - 56.5}" r="1.3" fill="#333"/></g>`;
+  const scherm = actief ? "#0d1b2e" : klaar ? "#163d2b" : "#1b1f33";
+  s += poly(pts([x + 0.95, y + 0.1, 11.8], [x + 1.9, y + 0.1, 11.8], [x + 1.9, y + 0.1, 18.6], [x + 0.95, y + 0.1, 18.6]), scherm);
+  if (actief) {      // scrollende regels op het scherm
+    for (let k = 0; k < 4; k++) {
+      const z = 13 + ((k * 1.6 + t * 3.2) % 5.6);
+      const len = 0.25 + 0.55 * Math.abs(Math.sin(k * 7.3 + Math.floor(t * 3.2 / 5.6 + k)));
+      s += `<polyline points="${pts([x + 1.02, y + 0.09, z], [x + 1.02 + len, y + 0.09, z])}" stroke="${a.kleur}" stroke-width="1.1" fill="none"/>`;
+    }
+    s += poly(pts([x + 0.95, y + 0.1, 11.8], [x + 1.9, y + 0.1, 11.8], [x + 1.9, y + 0.1, 18.6], [x + 0.95, y + 0.1, 18.6]), a.kleur, `opacity="${(0.12 + 0.08 * Math.sin(t * 5)).toFixed(2)}"`);
   } else if (klaar) {
-    s += `<g><circle cx="${bx}" cy="${by - 55}" r="6" fill="#3bff6e"/><path d="M${bx - 3} ${by - 55} l2 2.2 l4 -4.4" stroke="#0a0f24" stroke-width="1.8" fill="none"/></g>`;
-  } else if (slaapt) {
-    s += `<text x="${bx + 6}" y="${by - 46}" font-size="7" fill="#8a93c4" font-family="monospace">z</text>`;
+    s += `<polyline points="${pts([x + 1.25, y + 0.09, 15], [x + 1.4, y + 0.09, 13.6], [x + 1.65, y + 0.09, 17])}" stroke="#3bff6e" stroke-width="1.2" fill="none"/>`;
   }
-  // naambordje (wordt bovenop alles getekend)
-  const [nx, ny] = iso(x + 1, y + 1.05, 0);
-  const label = `<text x="${nx}" y="${ny + 9}" font-size="6.2" text-anchor="middle" fill="${actief ? "#3bff6e" : "#aab2dd"}" font-family="monospace" font-weight="700">${a.naam.toUpperCase()}</text>`;
-  return { diepte: x + y, label, svg: `<g data-agent="${a.id}" style="cursor:pointer">${s}</g>` };
+  // toetsenbord + mok
+  s += box(x + 0.9, y + 0.55, 10.6, 0.8, 0.28, 0.5, "#3a4060", "#2d3250", "#343a58");
+  s += box(x + 0.25, y + 0.55, 10.6, 0.2, 0.2, 2.2, a.kleur, a.kleur, a.kleur, 'opacity=".85"');
+  if (actief) {      // stoom uit de mok
+    const [mx, my] = iso(x + 0.35, y + 0.65, 14);
+    s += `<path d="M${mx} ${my} q2 -3 0 -6 q-2 -3 0 -6" stroke="#fff" stroke-width=".7" fill="none" opacity="${(0.3 + 0.3 * Math.sin(t * 3)).toFixed(2)}"/>`;
+  }
+  // pakje dat net afgegeven is
+  const pk = A.opBureau[a.id];
+  if (pk && t - pk.t0 < 4) {
+    const z = 10.6 + Math.max(0, 6 - (t - pk.t0) * 24);
+    s += box(x + 1.35, y + 0.6, z, 0.38, 0.32, 3, pk.kleur, pk.kleur, pk.kleur, 'stroke="#0a0f24" stroke-width=".5"');
+  }
+  return s;
 }
+
+function tekenStatisch(d) {
+  const W = 10, H = 76, uur = new Date().getHours() + new Date().getMinutes() / 60;
+  const nacht = uur < 7 || uur >= 19, avond = (uur >= 17 && uur < 19) || (uur >= 7 && uur < 8);
+  const lucht = nacht ? ["#08103a", "#1b2a6b"] : avond ? ["#5b3d8f", "#ff9a6b"] : ["#3a7bd5", "#9fd3ff"];
+  let s = `<defs>
+    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lucht[0]}"/><stop offset="1" stop-color="${lucht[1]}"/></linearGradient>
+    <linearGradient id="vloer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8925a"/><stop offset="1" stop-color="#a8743f"/></linearGradient>
+    <radialGradient id="tw" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#c9a6ff"/><stop offset="1" stop-color="#6c2bd9"/></radialGradient>
+  </defs>`;
+  s += poly(pts([0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]), "#1c2346");
+  s += poly(pts([0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]), "#232b55");
+  s += poly(pts([0, 0, 0], [0, W, 0], [0, W, 5], [0, 0, 5]), "#151b3a");
+  s += poly(pts([0, 0, 0], [W, 0, 0], [W, 0, 5], [0, 0, 5]), "#1a2148");
+  // ramen
+  for (let k = 0; k < 3; k++) {
+    const y0 = 3.5 + k * 2.15, y1 = y0 + 1.85;
+    s += poly(pts([0, y0, 22], [0, y1, 22], [0, y1, 66], [0, y0, 66]), "url(#lucht)");
+    for (let g = 0; g < 4; g++) {
+      const gy = y0 + 0.12 + g * 0.43, hoogte = 30 + ((k * 7 + g * 13) % 22);
+      s += poly(pts([0, gy, 22], [0, gy + 0.36, 22], [0, gy + 0.36, hoogte], [0, gy, hoogte]), nacht ? "#141c45" : "#5b7fb8", `opacity="${nacht ? 1 : 0.55}"`);
+      if (nacht) for (let v = 25; v < hoogte - 2; v += 4) if ((k + g + v) % 3) s += poly(pts([0, gy + 0.1, v], [0, gy + 0.2, v], [0, gy + 0.2, v + 1.5], [0, gy + 0.1, v + 1.5]), "#ffd66b");
+    }
+    if (nacht) s += `<circle cx="${iso(0, 4.2, 58)[0]}" cy="${iso(0, 4.2, 58)[1]}" r="3.2" fill="#f4f1d0"/>`;
+    s += poly(pts([0, y0, 21], [0, y1, 21], [0, y1, 23], [0, y0, 23]), "#cfd6ee");
+  }
+  // Twitch-poort (links) waar de streams binnenkomen
+  s += poly(pts([0, 0.9, 6], [0, 2.5, 6], [0, 2.5, 50], [0, 0.9, 50]), "#2a1458");
+  s += poly(pts([0, 1.05, 8], [0, 2.35, 8], [0, 2.35, 48], [0, 1.05, 48]), "url(#tw)", 'class="gloed"');
+  s += `<g transform="matrix(.894,-.447,0,1,${iso(0, 2.3, 30)[0]},${iso(0, 2.3, 30)[1]})"><text x="0" y="0" font-size="6.5" fill="#fff" font-family="monospace" font-weight="700">TWITCH</text></g>`;
+  // vloer
+  s += poly(pts([0, 0], [W, 0], [W, W], [0, W]), "url(#vloer)");
+  for (let k = 1; k < 10; k++) s += `<polyline points="${pts([k, 0], [k, W])}" stroke="#8d5f30" stroke-width=".5" fill="none" opacity=".55"/>`;
+  s += poly(pts([1.4, 3.6], [9.8, 3.6], [9.8, 4.0], [1.4, 4.0]), "#ff3fa4", 'opacity=".18"');
+  s += poly(pts([1.4, 6.25], [9.8, 6.25], [9.8, 6.65], [1.4, 6.65]), "#ff3fa4", 'opacity=".18"');
+  s += poly(pts([0, W, 0], [W, W, 0], [W, W, -5], [0, W, -5]), "#6f4a24");
+  s += poly(pts([W, 0, 0], [W, W, 0], [W, W, -5], [W, 0, -5]), "#87592b");
+  // bord
+  const [bx, by] = iso(4.6, 0, 70);
+  const vandaag = d.vandaag.length;
+  const vr = (d.oud ? volgendeRunNu(d) : d.volgendeRun);
+  const volgende = vr ? `${vr.dag === "vandaag" ? "" : "MORGEN "}${vr.tijd}` : "-";
+  s += `<g transform="matrix(.894,.447,0,1,${bx},${by})">
+    <rect x="0" y="0" width="110" height="52" rx="3" fill="#121838" stroke="#2f3a78" stroke-width="1.5"/>
+    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">5 STAR VICE</text>
+    <text id="bordLive" x="70" y="12" font-size="6" fill="#8a93c4" font-family="monospace">● RUST</text>
+    <text x="8" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">VANDAAG</text>
+    <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/3</text>
+    <text x="46" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">UPLOAD</text>
+    <text x="46" y="33" font-size="8" fill="#00e0ff" font-family="monospace" font-weight="700">AUTO</text>
+    <text x="46" y="44" font-size="5.5" fill="#aab2dd" font-family="monospace">RUN ${esc(volgende)}</text>
+  </g>`;
+  // klok
+  const [kx, ky] = iso(1.4, 0, 60);
+  const nu = new Date(), u = (nu.getHours() % 12 + nu.getMinutes() / 60) * 30, m = nu.getMinutes() * 6;
+  s += `<g transform="matrix(.894,.447,0,1,${kx},${ky})"><circle r="8" fill="#f4f6ff" stroke="#2f3a78" stroke-width="1.5"/>
+        <line x1="0" y1="0" x2="${(4 * Math.sin(u * Math.PI / 180)).toFixed(2)}" y2="${(-4 * Math.cos(u * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width="1.3"/>
+        <line x1="0" y1="0" x2="${(6 * Math.sin(m * Math.PI / 180)).toFixed(2)}" y2="${(-6 * Math.cos(m * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width=".8"/></g>`;
+  // poster
+  const [px2, py2] = iso(2.6, 0, 66);
+  s += `<g transform="matrix(.894,.447,0,1,${px2},${py2})"><rect width="26" height="34" rx="2" fill="#0a0f24" stroke="#ff3fa4" stroke-width="1.2"/>
+        <text x="13" y="16" font-size="8" text-anchor="middle" fill="#ff3fa4" font-weight="800" font-family="sans-serif">VICE</text>
+        <text x="13" y="25" font-size="5" text-anchor="middle" fill="#e8ebff" font-family="sans-serif">5 STAR</text></g>`;
+  document.getElementById("laagStatisch").innerHTML = s;
+}
+
+function tekenDynamisch() {
+  const t = nuS();
+  const items = [];
+  const add = (diepte, svg) => items.push({ diepte, svg });
+  const top = [];
+  const live = !!A.toon;
+  const lopend = new Set(A.lopers.map((l) => l.id));
+  // serverkast + koffie + YouTube-bak + planten
+  let s = box(9.0, 0.3, 0, 0.8, 0.8, 34, "#1b1e2c", "#121420", "#171a28");
+  for (let k = 0; k < 6; k++) {
+    const aan = live && Math.sin(t * (5 + k) + k * 2) > -0.2;
+    s += box(9.0, 1.1, 6 + k * 4.5, 0.8, 0.001, 1.2, aan ? "#3bff6e" : "#2d3350", aan ? "#3bff6e" : "#2d3350", aan ? "#3bff6e" : "#2d3350");
+  }
+  add(10.1, s);
+  add(KOFFIE[0] + KOFFIE[1] + 0.5, box(0.4, 8.6, 0, 0.7, 0.7, 16, "#5a6280", "#3d4460", "#4a5272") + box(0.45, 8.65, 16, 0.6, 0.6, 2, "#ff3fa4", "#c02c7c", "#e0358f") +
+    box(0.55, 9.3, 6, 0.3, 0.02, 4, "#0d1020", "#0d1020", "#0d1020"));
+  const [yx, yy] = iso(YOUTUBE[0], YOUTUBE[1], 12);
+  add(YOUTUBE[0] + YOUTUBE[1], box(8.95, 8.95, 0, 0.8, 0.8, 11, "#ff0033", "#b30024", "#d9002b") +
+    `<polygon points="${yx - 2.5},${yy - 7} ${yx - 2.5},${yy - 1} ${yx + 3},${yy - 4}" fill="#fff"/>`);
+  for (const [px, py] of [[0.5, 0.5], [9.2, 4.2]]) {
+    add(px + py, box(px, py, 0, 0.6, 0.6, 6, "#e9ecf7", "#c9cee3", "#d7dcef") + box(px + 0.1, py + 0.1, 6, 0.4, 0.4, 9, "#3fae5a", "#2e8a45", "#36994f") +
+      box(px - 0.05, py + 0.2, 10 + Math.sin(t * 1.5 + px) * 0.4, 0.5, 0.25, 5, "#57c973", "#3fae5a", "#4abb66"));
+  }
+  // robotstofzuiger
+  const rp = [[1.6, 3.8], [9.6, 3.8], [9.6, 6.45], [1.6, 6.45], [1.6, 3.8]];
+  const [rx, ry] = iso(...opPad(rp, (t / 40) % 1));
+  add(rx + ry, `<ellipse cx="${rx}" cy="${ry}" rx="6" ry="3" fill="#2b2f45" stroke="#0a0f24" stroke-width=".6"/><ellipse cx="${rx}" cy="${ry - 1.2}" rx="5" ry="2.4" fill="#3c4262"/><circle cx="${rx + 1.5}" cy="${ry - 1.6}" r=".9" fill="${Math.sin(t * 6) > 0 ? "#3bff6e" : "#1d4a2a"}"/>`);
+  // bureaus + zittende mensen
+  AGENTS.forEach((a, i) => {
+    const [x, y] = PLEKKEN[i];
+    const [sx, sy] = STOEL(a.id);
+    if (!lopend.has(a.id) && !A.koffie[a.id]) {
+      const [px, py] = iso(sx, sy, 0);
+      const actief = A.toon?.agent === a.id;
+      add(sx + sy - 0.01, box(sx - 0.35, sy - 0.3, 0, 0.7, 0.6, 6, "#2a2f45", "#1d2133", "#24293d") +
+        figuur(a, px, py, { zit: true, typen: actief, slaapt: !live && !A.replay && !(D && D.actief), t, seed: i }));
+      if (actief) {
+        const tekst = (A.toon.taak || "").replace(/^(zoekt|leest|vond|knipt|schrijft|monteert|kiest|uploadt|titel:)\s*/i, (m) => m);
+        const kort = tekst.length > 26 ? tekst.slice(0, 25) + "…" : tekst;
+        const w = Math.max(30, kort.length * 3.35 + 10);
+        const bx = Math.min(Math.max(px - w / 2, 2), 398 - w);
+        const dy = Math.sin(t * 2) * 1.2;
+        top.push(`<g><rect x="${bx}" y="${py - 66 + dy}" width="${w}" height="12" rx="4" fill="#fff" stroke="${a.kleur}" stroke-width="1"/>
+          <polygon points="${px - 2.5},${py - 54 + dy} ${px + 2.5},${py - 54 + dy} ${px},${py - 50 + dy}" fill="#fff"/>
+          <text x="${bx + w / 2}" y="${py - 57.7 + dy}" font-size="5.6" text-anchor="middle" fill="#0a0f24" font-family="system-ui,sans-serif" font-weight="600">${esc(kort)}</text></g>`);
+      } else if (A.gedaan.has(a.id) && (live || A.replay)) {
+        top.push(`<g><circle cx="${px}" cy="${py - 53}" r="5.5" fill="#3bff6e"/><path d="M${px - 2.8} ${py - 53} l1.9 2.1 l3.8 -4.2" stroke="#0a0f24" stroke-width="1.7" fill="none"/></g>`);
+      } else if (!live && !A.replay) {
+        const z = (t * 0.6 + i * 0.37) % 1;
+        top.push(`<text x="${px + 6 + z * 5}" y="${py - 44 - z * 10}" font-size="${5 + z * 3}" fill="#8a93c4" opacity="${(1 - z).toFixed(2)}" font-family="monospace">z</text>`);
+      }
+    } else {
+      add(sx + sy - 0.01, box(sx - 0.35, sy - 0.3, 0, 0.7, 0.6, 6, "#2a2f45", "#1d2133", "#24293d"));
+    }
+    add(x + y + 0.6, bureau(a, i, t));
+    const [nx, ny] = iso(x + 1, y + 1.05, 0);
+    top.push(`<text x="${nx}" y="${ny + 9}" font-size="6.2" text-anchor="middle" fill="${A.toon?.agent === a.id ? "#3bff6e" : "#aab2dd"}" font-family="monospace" font-weight="700" paint-order="stroke" stroke="#0a0f24" stroke-width="2.2" stroke-linejoin="round">${a.naam.toUpperCase()}</text>`);
+  });
+  // lopers
+  A.lopers = A.lopers.filter((l) => {
+    const f = Math.min(1, (t - l.t0) / l.duur);
+    const [wx, wy] = opPad(l.pad, f);
+    const [px, py] = iso(wx, wy, 0);
+    const a = AG[l.id];
+    add(wx + wy + 0.3, figuur(a, px, py, { loopt: f < 1, t, seed: IDX[l.id], draagt: l.pakje, mok: l.koffie && f > 0.5 }));
+    if (l.pakje) {
+      const w = l.pakje.label.length * 3.3 + 10;
+      top.push(`<g><rect x="${px - w / 2}" y="${py - 52}" width="${w}" height="11" rx="5.5" fill="${l.pakje.kleur}" stroke="#0a0f24" stroke-width=".8"/>
+        <text x="${px}" y="${py - 44.4}" font-size="5.6" text-anchor="middle" fill="#0a0f24" font-family="system-ui,sans-serif" font-weight="700">📦 ${esc(l.pakje.label)}</text></g>`);
+    }
+    if (f >= 1) { const k = l.klaar; l.klaar = null; if (k) setTimeout(k, 0); return false; }
+    return true;
+  });
+  // vliegende pakjes (Twitch -> Scout, Uploader -> YouTube)
+  A.vliegers = A.vliegers.filter((v) => {
+    const f = Math.min(1, (t - v.t0) / v.duur);
+    const e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+    const p = [0, 1, 2].map((k) => v.van[k] + (v.naar[k] - v.van[k]) * e);
+    p[2] += Math.sin(f * Math.PI) * 26;
+    const [qx, qy] = iso(...p);
+    const w = v.label.length * 3.3 + 10;
+    top.push(`<g opacity="${f > 0.92 ? ((1 - f) / 0.08).toFixed(2) : 1}"><rect x="${qx - 4}" y="${qy - 4}" width="8" height="8" rx="1.5" fill="${v.kleur}" stroke="#fff" stroke-width=".8" transform="rotate(${(f * 360).toFixed(0)} ${qx} ${qy})"/>
+      <rect x="${qx - w / 2}" y="${qy - 17}" width="${w}" height="10" rx="5" fill="#0a0f24" stroke="${v.kleur}" stroke-width=".8"/>
+      <text x="${qx}" y="${qy - 10}" font-size="5.4" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700">${esc(v.label)}</text></g>`);
+    return f < 1;
+  });
+  items.sort((p, q) => p.diepte - q.diepte);
+  document.getElementById("laagDyn").innerHTML = items.map((i) => i.svg).join("");
+  document.getElementById("laagTop").innerHTML = top.join("");
+  if (A.replay) {
+    const ag = A.toon && AG[A.toon.agent];
+    document.getElementById("standTekst").innerHTML = `<b style="color:#ffd166">▶ Replay</b> · ` + (ag ? `<b>${ag.naam}</b> · ${esc(A.toon.taak)}` : A.lopers.some((l) => l.pakje) ? "werk wordt doorgegeven…" : "…");
+  }
+  const bl = document.getElementById("bordLive");
+  if (bl) { bl.textContent = A.replay ? "▶ REPLAY" : live ? "● LIVE" : "● RUST"; bl.setAttribute("fill", A.replay ? "#ffd166" : live ? "#3bff6e" : "#8a93c4"); }
+}
+
+// rustmomenten: af en toe haalt iemand koffie
+setInterval(() => {
+  if (A.replay || document.hidden) return;
+  const vrij = AGENTS.filter((a) => a.id !== A.toon?.agent && !A.lopers.some((l) => l.id === a.id) && !A.koffie[a.id]);
+  if (!vrij.length || Math.random() < 0.35) return;
+  const a = vrij[Math.floor(Math.random() * vrij.length)];
+  const heen = routeNaar(a.id, KOFFIE);
+  const pad = [...heen, ...[...heen].reverse().slice(1)];
+  A.koffie[a.id] = true;
+  A.lopers.push({ id: a.id, pad, t0: nuS(), duur: padLengte(pad) / 2.2, koffie: true, klaar: () => { delete A.koffie[a.id]; } });
+}, 7000);
+
+let laatsteFrame = 0;
+function animeer(ms) {
+  requestAnimationFrame(animeer);
+  if (document.hidden || !document.getElementById("kantoor").classList.contains("aan") || !D) return;
+  if (ms - laatsteFrame < 40) return;      // ±25 beelden per seconde
+  laatsteFrame = ms;
+  tekenDynamisch();
+}
+requestAnimationFrame(animeer);
+
+// overdrachten: wie gaf wat aan wie
+function tekenOverdrachten(d) {
+  const chrono = [...d.activiteit].reverse(), rijen = [];
+  for (let i = 1; i < chrono.length; i++) {
+    const v = chrono[i - 1].agent, n = chrono[i].agent;
+    if (v === n || !AG[v] || !AG[n]) continue;
+    rijen.push({ t: chrono[i].t, v, n, l: label(v, n, chrono[i].streamer) });
+  }
+  document.getElementById("overdrachten").innerHTML = rijen.length ? rijen.slice(-8).reverse().map((r) =>
+    `<div class="rij"><span class="t">${tijd(r.t).slice(-5)}</span><span class="x"><b style="color:${AG[r.v].kleur}">${AG[r.v].naam}</b> → <b style="color:${AG[r.n].kleur}">${AG[r.n].naam}</b><br><span style="color:var(--zacht);font-size:12px">📦 ${esc(r.l)}</span></span></div>`).join("")
+    : '<div class="leeg">Nog geen overdrachten. Tijdens een run zie je hier wie wat aan wie doorgeeft.</div>';
+}
+
 
 function gedaanDezeRun(d) {
   const set = new Set();
@@ -207,68 +568,6 @@ function gedaanDezeRun(d) {
     if (r.agent === "scout" && r.taak === "start de run") break;
   }
   return set;
-}
-
-function tekenKamer(d) {
-  const W = 10, H = 76;
-  let s = `<defs>
-    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7bd5"/><stop offset="1" stop-color="#9fd3ff"/></linearGradient>
-    <linearGradient id="vloer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8925a"/><stop offset="1" stop-color="#a8743f"/></linearGradient>
-  </defs>`;
-  // muren
-  s += poly(pts([0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]), "#1c2346");
-  s += poly(pts([0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]), "#232b55");
-  // ramen linkermuur met skyline
-  for (let k = 0; k < 4; k++) {
-    const y0 = 0.6 + k * 2.35, y1 = y0 + 2.0;
-    s += poly(pts([0, y0, 22], [0, y1, 22], [0, y1, 66], [0, y0, 66]), "url(#lucht)");
-    for (let g = 0; g < 4; g++) {
-      const gy = y0 + 0.15 + g * 0.45, hoogte = 30 + ((k * 7 + g * 13) % 22);
-      s += poly(pts([0, gy, 22], [0, gy + 0.38, 22], [0, gy + 0.38, hoogte], [0, gy, hoogte]), "#5b7fb8", 'opacity=".55"');
-    }
-    s += poly(pts([0, y0, 21], [0, y1, 21], [0, y1, 23], [0, y0, 23]), "#cfd6ee");
-  }
-  // vloer + planken
-  s += poly(pts([0, 0], [W, 0], [W, W], [0, W]), "url(#vloer)");
-  for (let k = 1; k < 10; k++) s += `<polyline points="${pts([k, 0], [k, W])}" stroke="#8d5f30" stroke-width=".5" fill="none" opacity=".55"/>`;
-  s += poly(pts([0, W, 0], [W, W, 0], [W, W, -5], [0, W, -5]), "#6f4a24");
-  s += poly(pts([W, 0, 0], [W, W, 0], [W, W, -5], [W, 0, -5]), "#87592b");
-  // bord op de rechtermuur
-  const [bx, by] = iso(4.6, 0, 70);
-  const live = d.actief;
-  const vandaag = d.vandaag.length;
-  const volgende = d.volgendeRun ? `${d.volgendeRun.dag === "vandaag" ? "" : "MORGEN "}${d.volgendeRun.tijd}` : "-";
-  s += `<g transform="matrix(.894,.447,0,1,${bx},${by})">
-    <rect x="0" y="0" width="110" height="52" rx="3" fill="#121838" stroke="#2f3a78" stroke-width="1.5"/>
-    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">5 STAR VICE</text>
-    <text x="72" y="12" font-size="6" fill="${live ? "#3bff6e" : "#8a93c4"}" font-family="monospace">● ${live ? "LIVE" : "RUST"}</text>
-    <text x="8" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">VANDAAG</text>
-    <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/3</text>
-    <text x="46" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">UPLOAD</text>
-    <text x="46" y="33" font-size="8" fill="#00e0ff" font-family="monospace" font-weight="700">AUTO</text>
-    <text x="46" y="44" font-size="5.5" fill="#aab2dd" font-family="monospace">RUN ${volgende}</text>
-  </g>`;
-  // klok
-  const [kx, ky] = iso(1.4, 0, 60);
-  const nu = new Date(), u = (nu.getHours() % 12 + nu.getMinutes() / 60) * 30, m = nu.getMinutes() * 6;
-  s += `<g transform="matrix(.894,.447,0,1,${kx},${ky})"><circle r="8" fill="#f4f6ff" stroke="#2f3a78" stroke-width="1.5"/>
-        <line x1="0" y1="0" x2="${(4 * Math.sin(u * Math.PI / 180)).toFixed(2)}" y2="${(-4 * Math.cos(u * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width="1.3"/>
-        <line x1="0" y1="0" x2="${(6 * Math.sin(m * Math.PI / 180)).toFixed(2)}" y2="${(-6 * Math.cos(m * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width=".8"/></g>`;
-  // planten + serverkast
-  s += box(9.0, 0.3, 0, 0.8, 0.8, 34, "#1b1e2c", "#121420", "#171a28");
-  for (let k = 0; k < 6; k++) s += box(9.0, 1.1, 6 + k * 4.5, 0.8, 0.001, 1.2, live ? "#3bff6e" : "#2d3350", live ? "#3bff6e" : "#2d3350", live ? "#3bff6e" : "#2d3350", live ? 'class="gloed"' : "");
-  for (const [px, py] of [[0.5, 9.2], [9.2, 9.0], [0.5, 0.5]]) {
-    s += box(px, py, 0, 0.6, 0.6, 6, "#e9ecf7", "#c9cee3", "#d7dcef");
-    s += box(px + 0.1, py + 0.1, 6, 0.4, 0.4, 9, "#3fae5a", "#2e8a45", "#36994f");
-    s += box(px - 0.05, py + 0.2, 10, 0.5, 0.25, 5, "#57c973", "#3fae5a", "#4abb66");
-  }
-  // bureaus, achter naar voor
-  const bureaus = AGENTS.map((a, i) => bureau(a, i, d)).sort((p, q) => p.diepte - q.diepte);
-  bureaus.forEach((b) => (s += b.svg));
-  s += `<g paint-order="stroke" stroke="#0a0f24" stroke-width="2.2" stroke-linejoin="round">${bureaus.map((b) => b.label).join("")}</g>`;
-  const svg = document.getElementById("kamer");
-  svg.innerHTML = s;
-  svg.querySelectorAll("[data-agent]").forEach((g) => g.onclick = () => toonAgent(g.dataset.agent));
 }
 
 function toonAgent(id) {
@@ -280,12 +579,12 @@ function toonAgent(id) {
 }
 
 function tekenTegels(d) {
-  const bezig = d.actief ? d.status?.agent : null;
-  const gedaan = d.actief ? gedaanDezeRun(d) : new Set();
+  const bezig = A.toon?.agent || null;
+  const gedaan = A.gedaan;
   document.getElementById("tegels").innerHTML = AGENTS.map((a) => {
     const act = bezig === a.id;
     const laatste = d.activiteit.find((r) => r.agent === a.id);
-    const s = act ? d.status.taak : gedaan.has(a.id) ? "klaar voor deze run" : laatste ? `laatst ${tijd(laatste.t)}` : "wacht";
+    const s = act ? A.toon.taak : gedaan.has(a.id) ? "klaar voor deze run" : laatste ? `laatst ${tijd(laatste.t)}` : "wacht";
     return `<div class="tegel ${act ? "actief" : ""}" onclick="toonAgent('${a.id}')"><div class="n"><i style="background:${a.kleur}"></i>${a.naam}</div><div class="s">${esc(s)}</div></div>`;
   }).join("");
 }
@@ -507,7 +806,7 @@ async function haal() {
       D.oud = Date.now() - D.nu;
       if (D.oud > 20 * 60 * 1000) D.actief = false;
     }
-    tekenStand(D); tekenKamer(D); tekenTegels(D); tekenLijsten(D);
+    tekenStatisch(D); verwerk(D); tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D);
     const had = N.length; bouwNet(D); if (!had) warm = 1;
     if (gekozen) selecteer(gekozen.id);
   } catch (e) {
@@ -515,6 +814,8 @@ async function haal() {
     document.getElementById("stip").classList.remove("live");
   }
 }
+document.getElementById("afspelen").onclick = () => (A.replay ? stopReplay() : speelLaatsteRun());
+setInterval(() => { if (D && !document.hidden) tekenTegels(D); }, 800);
 maatNet(); haal(); setInterval(haal, ONLINE ? 30000 : 5000); requestAnimationFrame(stap);
 </script>
 </body>
