@@ -791,7 +791,7 @@ function bouwNet(d) {
   const nodes = [];
   const add = (n) => nodes.push(n);
   const DI = KANAAL === "dieren";
-  add({ id: "kern", groep: "kern", naam: DI ? "Dierenbrein" : "Clipper", info: DI ? "Maakt elke dag 4 Engelse dierenfacts-Shorts (runs om 11:05 en 20:05) en plant ze in." : "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van." });
+  add({ id: "kern", groep: "kern", naam: DI ? "Dierenbrein" : "Clipper", info: DI ? "Maakt elke dag 4 Engelse dierenfacts-Shorts (runs om 10:05 en 20:05) en plant ze in." : "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van." });
   add({ id: "twitch", groep: "kern", naam: DI ? "Feitenbank" : "Twitch", info: DI ? `${d.totaal.feiten || 0} gecontroleerde dierenfeiten, ${d.totaal.feitenOver ?? "?"} nog niet gebruikt.` : "Hier komen de streams binnen: VODs via yt-dlp, chat via TwitchDownloader." });
   AGENTS.forEach((a) => add({ id: "ag:" + a.id, groep: "agents", naam: a.naam, info: a.rol, ag: a.id }));
   add({ id: "kanaal", groep: "kanaal", naam: d.kanaal?.naam || "5 Star Vice", info: `Je YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.` });
@@ -841,7 +841,7 @@ function bouwNet(d) {
     ["Follow-einde", "FOLLOW FOR DAILY ANIMAL FACTS.", "monteur"],
   ]);
   sat("systeem", [
-    ["Taakplanner", "Elke dag om 11:05 en 20:05.", "kern"],
+    ["Taakplanner", "Elke dag om 10:05 en 20:05.", "kern"],
     ["Logboek", "dieren\\log.txt.", "kern"],
     ["Edge AI-stem", "Gratis Engelse stem van Microsoft.", "stem"],
     ["Pixabay", "Gratis stockvideo's van dieren.", "beelden"],
