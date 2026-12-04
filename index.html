@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f24">
+<title>5 Star Vice · Clipper</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clipper">
+<style>
+  :root {
+    --bg: #0a0f24; --bg2: #121a3a; --rand: #26305e; --tekst: #e8ebff; --zacht: #8a93c4;
+    --roze: #ff3fa4; --paars: #8b5cf6; --cyaan: #00e0ff; --groen: #3bff6e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--tekst);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 0; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tabs { display: flex; background: var(--bg2); border: 1px solid var(--rand); border-radius: 999px; padding: 4px; }
+  .tabs button { border: 0; background: none; color: var(--zacht); font: inherit; font-size: 17px;
+    padding: 9px 20px; border-radius: 999px; cursor: pointer; }
+  .tabs button.aan { color: #fff; background: linear-gradient(90deg, var(--roze), var(--paars)); }
+  .kanaal { font-weight: 700; font-size: 14px; letter-spacing: .5px; padding: 9px 14px;
+    border: 1px solid var(--rand); border-radius: 999px; background: var(--bg2); white-space: nowrap; }
+  .kanaal b { color: var(--roze); }
+  .stand { display: flex; align-items: center; gap: 8px; margin: 14px 2px 10px; color: var(--zacht); font-size: 15px; min-height: 22px; }
+  .stip { width: 10px; height: 10px; border-radius: 50%; background: #6b739c; flex: none; }
+  .stip.live { background: var(--groen); box-shadow: 0 0 0 0 rgba(59,255,110,.6); animation: puls 1.6s infinite; }
+  @keyframes puls { 70% { box-shadow: 0 0 0 9px rgba(59,255,110,0); } 100% { box-shadow: 0 0 0 0 rgba(59,255,110,0); } }
+  .stand b { color: var(--tekst); font-weight: 600; }
+  .scherm { display: none; } .scherm.aan { display: block; }
+
+  /* kantoor */
+  .kamer { width: 100%; display: block; }
+  .bob { animation: bob 1.1s ease-in-out infinite; transform-box: fill-box; }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  .gloed { animation: gloed 1.2s ease-in-out infinite; }
+  @keyframes gloed { 50% { opacity: .55; } }
+  .ballon { animation: zweef 2s ease-in-out infinite; transform-box: fill-box; }
+  @keyframes zweef { 50% { transform: translateY(-3px); } }
+  .tegels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .tegel { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 10px; min-height: 74px; cursor: pointer; }
+  .tegel.actief { border-color: var(--groen); box-shadow: 0 0 0 1px var(--groen) inset; }
+  .tegel .n { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .tegel .n i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+  .tegel .s { color: var(--zacht); font-size: 12px; margin-top: 4px; line-height: 1.3; }
+  .tegel.actief .s { color: var(--groen); }
+
+  /* brein */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+  .chip { border: 1px solid var(--rand); background: var(--bg2); color: var(--tekst); border-radius: 999px;
+    padding: 7px 13px; font: inherit; font-size: 14px; display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .chip.uit { opacity: .35; }
+  #net { width: 100%; height: 62vh; min-height: 420px; display: block; touch-action: none; }
+  .info { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45; min-height: 48px; }
+  .info h3 { margin: 0 0 4px; font-size: 16px; }
+  .info .grijs { color: var(--zacht); }
+
+  /* lijsten */
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--zacht); margin: 22px 2px 8px; font-weight: 600; }
+  .kaart { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; }
+  .rij { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--rand); font-size: 14px; align-items: baseline; }
+  .rij:first-child { border-top: 0; }
+  .rij .t { color: var(--zacht); font-variant-numeric: tabular-nums; flex: none; width: 46px; font-size: 13px; }
+  .rij .a { font-weight: 600; flex: none; }
+  .rij .x { color: #c6cbee; min-width: 0; overflow-wrap: anywhere; }
+  .rij a { color: var(--cyaan); text-decoration: none; }
+  .leeg { padding: 14px; color: var(--zacht); font-size: 14px; }
+  .cijfers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cijfer { background: var(--bg2); border: 1px solid var(--rand); border-radius: 14px; padding: 12px; }
+  .cijfer b { font-size: 24px; display: block; }
+  .cijfer span { color: var(--zacht); font-size: 12px; }
+  .fout { color: #ff8a8a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="tabs">
+      <button class="aan" data-tab="kantoor">Kantoor</button>
+      <button data-tab="brein">Brein</button>
+    </div>
+    <div class="kanaal">5 STAR <b>VICE</b></div>
+  </header>
+  <div class="stand"><span class="stip" id="stip"></span><span id="standTekst">Verbinden…</span></div>
+
+  <section class="scherm aan" id="kantoor">
+    <svg class="kamer" id="kamer" viewBox="0 0 400 278" role="img" aria-label="Werkvloer met de agents"></svg>
+    <div class="tegels" id="tegels"></div>
+  </section>
+
+  <section class="scherm" id="brein">
+    <div class="chips" id="chips"></div>
+    <canvas id="net"></canvas>
+    <div class="info" id="info"><span class="grijs">Tik op een bolletje om te zien wat het is.</span></div>
+  </section>
+
+  <h2>Vandaag</h2>
+  <div class="cijfers" id="cijfers"></div>
+  <h2>Ingepland op YouTube</h2>
+  <div class="kaart" id="komend"></div>
+  <h2>Activiteit</h2>
+  <div class="kaart" id="feed"></div>
+</div>
+
+<script>
+// ------------------------------------------------------------------ agents
+const AGENTS = [
+  { id: "scout",         naam: "Scout",         kleur: "#4fc3f7", haar: "#2b1b10", huid: "#f1c27d", rol: "Zoekt nieuwe Twitch-streams die minder dan 24 u geleden eindigden." },
+  { id: "chatlezer",     naam: "Chatlezer",     kleur: "#ff7a59", haar: "#111111", huid: "#8d5524", rol: "Downloadt de volledige chat van elke nieuwe stream." },
+  { id: "piekjager",     naam: "Piekjager",     kleur: "#ffd166", haar: "#7a4b1e", huid: "#e0ac69", rol: "Zoekt de momenten waarop de chat ontploft (≥ 3,5x normaal)." },
+  { id: "knipper",       naam: "Knipper",       kleur: "#3bff6e", haar: "#d9a441", huid: "#f1c27d", rol: "Downloadt alleen het stukje rond elke piek." },
+  { id: "ondertitelaar", naam: "Ondertitelaar", kleur: "#c792ff", haar: "#3a2414", huid: "#c68642", rol: "Zet de audio om in ondertitels (Whisper)." },
+  { id: "regisseur",     naam: "Regisseur",     kleur: "#ff3fa4", haar: "#151515", huid: "#ffdbac", rol: "Kiest layout, hook en replay en rendert de Short." },
+  { id: "titelmaker",    naam: "Titelmaker",    kleur: "#00e0ff", haar: "#a0522d", huid: "#f1c27d", rol: "Schrijft titel, beschrijving en tags." },
+  { id: "planner",       naam: "Planner",       kleur: "#ffa94d", haar: "#2b1b10", huid: "#8d5524", rol: "Kiest de beste clips en plant ze op 16:30, 19:30 en 22:30." },
+  { id: "uploader",      naam: "Uploader",      kleur: "#7cf2c8", haar: "#e6c27a", huid: "#ffdbac", rol: "Zet de clips ingepland op YouTube." },
+];
+const AG = Object.fromEntries(AGENTS.map((a) => [a.id, a]));
+let D = null;
+const ONLINE = !/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname) && location.protocol === "https:";
+
+// ------------------------------------------------------------------ tabs
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("aan", x === b));
+  document.querySelectorAll(".scherm").forEach((s) => s.classList.toggle("aan", s.id === b.dataset.tab));
+  if (b.dataset.tab === "brein") { maatNet(); }
+});
+
+// ------------------------------------------------------------------ isometrische kamer
+const TW = 36, TH = 18, OX = 200, OY = 84;
+const iso = (x, y, z = 0) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - z];
+const pts = (...p) => p.map((q) => iso(...q).map((n) => n.toFixed(1)).join(",")).join(" ");
+const poly = (p, fill, extra = "") => `<polygon points="${p}" fill="${fill}" ${extra}/>`;
+function box(x, y, z, w, d, h, top, l, r, extra = "") {
+  return poly(pts([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]), top, extra) +
+         poly(pts([x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]), r, extra) +
+         poly(pts([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), l, extra);
+}
+const PLEKKEN = [[2.2, 2.4], [4.9, 2.4], [7.6, 2.4], [2.2, 5.0], [4.9, 5.0], [7.6, 5.0], [2.2, 7.6], [4.9, 7.6], [7.6, 7.6]];
+
+function persoon(a, x, y, actief, slaapt) {
+  const [px, py] = iso(x, y, 0);
+  const shirt = slaapt ? "#4a5280" : a.kleur;
+  const k = actief ? ' class="bob"' : "";
+  return `<g${k}>
+    <rect x="${px - 6}" y="${py - 30}" width="12" height="12" rx="2" fill="${shirt}"/>
+    <rect x="${px - 5}" y="${py - 41}" width="10" height="11" rx="2" fill="${a.huid}"/>
+    <rect x="${px - 5.5}" y="${py - 42.5}" width="11" height="4.5" rx="2" fill="${a.haar}"/>
+    ${slaapt ? `<rect x="${px - 3}" y="${py - 35}" width="2.2" height="0.9" fill="#222"/><rect x="${px + 1}" y="${py - 35}" width="2.2" height="0.9" fill="#222"/>`
+             : `<rect x="${px - 3}" y="${py - 35.5}" width="1.8" height="1.8" fill="#222"/><rect x="${px + 1.2}" y="${py - 35.5}" width="1.8" height="1.8" fill="#222"/>`}
+    <rect x="${px - 8}" y="${py - 22}" width="3" height="7" rx="1" fill="${shirt}"/>
+    <rect x="${px + 5}" y="${py - 22}" width="3" height="7" rx="1" fill="${shirt}"/>
+  </g>`;
+}
+
+function bureau(a, i, d) {
+  const [x, y] = PLEKKEN[i];
+  const actief = d.actief && d.status?.agent === a.id;
+  const klaar = d.actief && gedaanDezeRun(d).has(a.id) && !actief;
+  const slaapt = !d.actief;
+  let s = "";
+  // stoel + persoon achter het bureau
+  s += box(x + 0.35, y - 0.95, 0, 0.7, 0.6, 6, "#2a2f45", "#1d2133", "#24293d");
+  s += persoon(a, x + 0.7, y - 0.65, actief, slaapt);
+  // bureau
+  s += box(x, y, 9, 1.9, 1.05, 1.6, "#eef1f8", "#c5cbe0", "#d9deef");
+  s += box(x + 0.15, y + 0.15, 0, 0.12, 0.12, 9, "#9aa3c3", "#7a83a6", "#8a93b5");
+  s += box(x + 1.65, y + 0.8, 0, 0.12, 0.12, 9, "#9aa3c3", "#7a83a6", "#8a93b5");
+  // monitor (achterkant naar ons, scherm licht op als hij werkt)
+  const scherm = actief ? a.kleur : klaar ? "#2f6b4a" : "#1b1f33";
+  s += box(x + 1.1, y + 0.2, 10.6, 0.65, 0.12, 0.6, "#555c7a", "#444a66", "#4d5372");
+  s += box(x + 0.95, y + 0.1, 11.2, 0.95, 0.18, 8, "#2b3048", "#20243a", "#262b42");
+  s += `<polygon points="${pts([x + 0.95, y + 0.1, 11.8], [x + 1.9, y + 0.1, 11.8], [x + 1.9, y + 0.1, 18.6], [x + 0.95, y + 0.1, 18.6])}"
+          fill="${scherm}" ${actief ? 'class="gloed"' : ""} transform="translate(0,0)"/>`;
+  // mok + plantje-kleurtje
+  s += box(x + 0.25, y + 0.55, 10.6, 0.2, 0.2, 2.2, a.kleur, a.kleur, a.kleur, 'opacity=".85"');
+  // ballon
+  const [bx, by] = iso(x + 0.7, y - 0.65, 0);
+  if (actief) {
+    s += `<g class="ballon"><rect x="${bx - 9}" y="${by - 63}" width="18" height="13" rx="4" fill="#fff"/>
+          <polygon points="${bx - 2},${by - 50.5} ${bx + 2},${by - 50.5} ${bx},${by - 47}" fill="#fff"/>
+          <circle cx="${bx - 4}" cy="${by - 56.5}" r="1.3" fill="#333"/><circle cx="${bx}" cy="${by - 56.5}" r="1.3" fill="#333"/><circle cx="${bx + 4}" cy="${by - 56.5}" r="1.3" fill="#333"/></g>`;
+  } else if (klaar) {
+    s += `<g><circle cx="${bx}" cy="${by - 55}" r="6" fill="#3bff6e"/><path d="M${bx - 3} ${by - 55} l2 2.2 l4 -4.4" stroke="#0a0f24" stroke-width="1.8" fill="none"/></g>`;
+  } else if (slaapt) {
+    s += `<text x="${bx + 6}" y="${by - 46}" font-size="7" fill="#8a93c4" font-family="monospace">z</text>`;
+  }
+  // naambordje (wordt bovenop alles getekend)
+  const [nx, ny] = iso(x + 1, y + 1.05, 0);
+  const label = `<text x="${nx}" y="${ny + 9}" font-size="6.2" text-anchor="middle" fill="${actief ? "#3bff6e" : "#aab2dd"}" font-family="monospace" font-weight="700">${a.naam.toUpperCase()}</text>`;
+  return { diepte: x + y, label, svg: `<g data-agent="${a.id}" style="cursor:pointer">${s}</g>` };
+}
+
+function gedaanDezeRun(d) {
+  const set = new Set();
+  for (const r of d.activiteit) {          // nieuwste eerst; stop bij het begin van deze run
+    set.add(r.agent);
+    if (r.agent === "scout" && r.taak === "start de run") break;
+  }
+  return set;
+}
+
+function tekenKamer(d) {
+  const W = 10, H = 76;
+  let s = `<defs>
+    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a7bd5"/><stop offset="1" stop-color="#9fd3ff"/></linearGradient>
+    <linearGradient id="vloer" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8925a"/><stop offset="1" stop-color="#a8743f"/></linearGradient>
+  </defs>`;
+  // muren
+  s += poly(pts([0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]), "#1c2346");
+  s += poly(pts([0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]), "#232b55");
+  // ramen linkermuur met skyline
+  for (let k = 0; k < 4; k++) {
+    const y0 = 0.6 + k * 2.35, y1 = y0 + 2.0;
+    s += poly(pts([0, y0, 22], [0, y1, 22], [0, y1, 66], [0, y0, 66]), "url(#lucht)");
+    for (let g = 0; g < 4; g++) {
+      const gy = y0 + 0.15 + g * 0.45, hoogte = 30 + ((k * 7 + g * 13) % 22);
+      s += poly(pts([0, gy, 22], [0, gy + 0.38, 22], [0, gy + 0.38, hoogte], [0, gy, hoogte]), "#5b7fb8", 'opacity=".55"');
+    }
+    s += poly(pts([0, y0, 21], [0, y1, 21], [0, y1, 23], [0, y0, 23]), "#cfd6ee");
+  }
+  // vloer + planken
+  s += poly(pts([0, 0], [W, 0], [W, W], [0, W]), "url(#vloer)");
+  for (let k = 1; k < 10; k++) s += `<polyline points="${pts([k, 0], [k, W])}" stroke="#8d5f30" stroke-width=".5" fill="none" opacity=".55"/>`;
+  s += poly(pts([0, W, 0], [W, W, 0], [W, W, -5], [0, W, -5]), "#6f4a24");
+  s += poly(pts([W, 0, 0], [W, W, 0], [W, W, -5], [W, 0, -5]), "#87592b");
+  // bord op de rechtermuur
+  const [bx, by] = iso(4.6, 0, 70);
+  const live = d.actief;
+  const vandaag = d.vandaag.length;
+  const volgende = d.volgendeRun ? `${d.volgendeRun.dag === "vandaag" ? "" : "MORGEN "}${d.volgendeRun.tijd}` : "-";
+  s += `<g transform="matrix(.894,.447,0,1,${bx},${by})">
+    <rect x="0" y="0" width="110" height="52" rx="3" fill="#121838" stroke="#2f3a78" stroke-width="1.5"/>
+    <text x="8" y="12" font-size="7" fill="#ff3fa4" font-family="monospace" font-weight="700">5 STAR VICE</text>
+    <text x="72" y="12" font-size="6" fill="${live ? "#3bff6e" : "#8a93c4"}" font-family="monospace">● ${live ? "LIVE" : "RUST"}</text>
+    <text x="8" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">VANDAAG</text>
+    <text x="8" y="38" font-size="15" fill="#3bff6e" font-family="monospace" font-weight="700">${vandaag}/3</text>
+    <text x="46" y="23" font-size="5.5" fill="#aab2dd" font-family="monospace">UPLOAD</text>
+    <text x="46" y="33" font-size="8" fill="#00e0ff" font-family="monospace" font-weight="700">AUTO</text>
+    <text x="46" y="44" font-size="5.5" fill="#aab2dd" font-family="monospace">RUN ${volgende}</text>
+  </g>`;
+  // klok
+  const [kx, ky] = iso(1.4, 0, 60);
+  const nu = new Date(), u = (nu.getHours() % 12 + nu.getMinutes() / 60) * 30, m = nu.getMinutes() * 6;
+  s += `<g transform="matrix(.894,.447,0,1,${kx},${ky})"><circle r="8" fill="#f4f6ff" stroke="#2f3a78" stroke-width="1.5"/>
+        <line x1="0" y1="0" x2="${(4 * Math.sin(u * Math.PI / 180)).toFixed(2)}" y2="${(-4 * Math.cos(u * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width="1.3"/>
+        <line x1="0" y1="0" x2="${(6 * Math.sin(m * Math.PI / 180)).toFixed(2)}" y2="${(-6 * Math.cos(m * Math.PI / 180)).toFixed(2)}" stroke="#222" stroke-width=".8"/></g>`;
+  // planten + serverkast
+  s += box(9.0, 0.3, 0, 0.8, 0.8, 34, "#1b1e2c", "#121420", "#171a28");
+  for (let k = 0; k < 6; k++) s += box(9.0, 1.1, 6 + k * 4.5, 0.8, 0.001, 1.2, live ? "#3bff6e" : "#2d3350", live ? "#3bff6e" : "#2d3350", live ? "#3bff6e" : "#2d3350", live ? 'class="gloed"' : "");
+  for (const [px, py] of [[0.5, 9.2], [9.2, 9.0], [0.5, 0.5]]) {
+    s += box(px, py, 0, 0.6, 0.6, 6, "#e9ecf7", "#c9cee3", "#d7dcef");
+    s += box(px + 0.1, py + 0.1, 6, 0.4, 0.4, 9, "#3fae5a", "#2e8a45", "#36994f");
+    s += box(px - 0.05, py + 0.2, 10, 0.5, 0.25, 5, "#57c973", "#3fae5a", "#4abb66");
+  }
+  // bureaus, achter naar voor
+  const bureaus = AGENTS.map((a, i) => bureau(a, i, d)).sort((p, q) => p.diepte - q.diepte);
+  bureaus.forEach((b) => (s += b.svg));
+  s += `<g paint-order="stroke" stroke="#0a0f24" stroke-width="2.2" stroke-linejoin="round">${bureaus.map((b) => b.label).join("")}</g>`;
+  const svg = document.getElementById("kamer");
+  svg.innerHTML = s;
+  svg.querySelectorAll("[data-agent]").forEach((g) => g.onclick = () => toonAgent(g.dataset.agent));
+}
+
+function toonAgent(id) {
+  const a = AG[id];
+  const laatste = D?.activiteit.find((r) => r.agent === id);
+  document.querySelectorAll(".tabs button")[1].click();
+  selecteer("ag:" + id);
+  if (laatste) document.getElementById("info").innerHTML += `<div class="grijs" style="margin-top:6px">Laatst: ${esc(laatste.taak)} (${tijd(laatste.t)})</div>`;
+}
+
+function tekenTegels(d) {
+  const bezig = d.actief ? d.status?.agent : null;
+  const gedaan = d.actief ? gedaanDezeRun(d) : new Set();
+  document.getElementById("tegels").innerHTML = AGENTS.map((a) => {
+    const act = bezig === a.id;
+    const laatste = d.activiteit.find((r) => r.agent === a.id);
+    const s = act ? d.status.taak : gedaan.has(a.id) ? "klaar voor deze run" : laatste ? `laatst ${tijd(laatste.t)}` : "wacht";
+    return `<div class="tegel ${act ? "actief" : ""}" onclick="toonAgent('${a.id}')"><div class="n"><i style="background:${a.kleur}"></i>${a.naam}</div><div class="s">${esc(s)}</div></div>`;
+  }).join("");
+}
+
+// ------------------------------------------------------------------ brein (netwerk)
+const GROEPEN = {
+  kern:      { naam: "Kern",      kleur: "#ffffff" },
+  kanaal:    { naam: "Kanaal",    kleur: "#ff3fa4" },
+  agents:    { naam: "Agents",    kleur: "#4fc3f7" },
+  formats:   { naam: "Formats",   kleur: "#a78bfa" },
+  streamers: { naam: "Streamers", kleur: "#3bff6e" },
+  regels:    { naam: "Regels",    kleur: "#ffa94d" },
+  systeem:   { naam: "Systeem",   kleur: "#8a93c4" },
+};
+const uit = new Set();
+let N = [], E = [], gekozen = null;
+
+function bouwNet(d) {
+  const oud = Object.fromEntries(N.map((n) => [n.id, n]));
+  const nodes = [], edges = [];
+  const add = (id, groep, naam, info, r = 6) => nodes.push({ id, groep, naam, info, r });
+  const link = (a, b) => edges.push([a, b]);
+  add("kern", "kern", "Clipper", "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van.", 14);
+  add("kanaal", "kanaal", "5 Star Vice", `YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.`, 12);
+  link("kern", "kanaal");
+  AGENTS.forEach((a, i) => { add("ag:" + a.id, "agents", a.naam, a.rol, 8); link("kern", "ag:" + a.id); if (i) link("ag:" + AGENTS[i - 1].id, "ag:" + a.id); });
+  link("ag:uploader", "kanaal");
+  for (const s of d.streamers) { add("st:" + s.login, "streamers", s.naam, `twitch.tv/${s.login} · ${s.cam ? "webcam ingesteld (layout A)" : "geen webcam (layout B)"}`, 5); link("st:" + s.login, "ag:scout"); }
+  const F = [
+    ["Layout A", "Split: game boven, webcam onder, cyaan lijn ertussen.", "regisseur"],
+    ["Layout B", "Zoom 9:16 van 100 naar 108%.", "regisseur"],
+    ["Replay 0.75x", "Hoogtepunt nog eens, 2 s vertraagd.", "regisseur"],
+    ["Hook-balk", "Zwart op cyaan, eerste 3 s, max 7 woorden.", "regisseur"],
+    ["Ondertitels", "Max 2 woorden, huidig woord groen.", "ondertitelaar"],
+    ["Titelformat", "<situatie> <emoji> | <Streamer> <Game>, max 60 tekens.", "titelmaker"],
+  ];
+  F.forEach(([n, i, ag], k) => { add("fm:" + k, "formats", n, i, 5); link("fm:" + k, "ag:" + ag); });
+  const R = [
+    ["Chatpiek ≥ 3,5x", "Score per 15 s ten opzichte van de vorige 5 min, minstens 30 berichten.", "piekjager"],
+    ["Gifts tellen niet", "Subs, gifts en bits worden genegeerd.", "piekjager"],
+    ["Clipscore ≥ 8", "Alleen sterke momenten worden gerenderd.", "regisseur"],
+    ["Max 3 per dag", "Om 16:30, 19:30 en 22:30. De beste op 19:30.", "planner"],
+    ["Stream ≤ 24 u", "Alleen verse streams.", "scout"],
+    ["-14 LUFS", "Geluid altijd even luid.", "regisseur"],
+  ];
+  R.forEach(([n, i, ag], k) => { add("rg:" + k, "regels", n, i, 5); link("rg:" + k, "ag:" + ag); });
+  const S = [
+    ["Taakplanner", `Runs om ${d.runs.join(" en ")}. Volgende: ${d.volgendeRun ? d.volgendeRun.dag + " " + d.volgendeRun.tijd : "-"}.`, "kern"],
+    ["Wachtrij", `${d.komend.length} clip(s) klaar of ingepland.`, "ag:planner"],
+    ["Logboek", "log.txt: alles wat er gebeurt.", "kern"],
+    ["YouTube API", "Upload + inplannen, niet voor kinderen, Gaming, Engels.", "ag:uploader"],
+    ["Twitch", "VODs via yt-dlp, chat via TwitchDownloader.", "ag:chatlezer"],
+    ["Whisper", "Spraak naar tekst op je eigen pc.", "ag:ondertitelaar"],
+    ["ffmpeg", "Knippen, monteren en renderen.", "ag:knipper"],
+  ];
+  S.forEach(([n, i, to], k) => { add("sy:" + k, "systeem", n, i, 5); link("sy:" + k, to); });
+  // posities behouden waar mogelijk
+  const cw = net.clientWidth || 360, ch = net.clientHeight || 420;
+  for (const n of nodes) {
+    const o = oud[n.id];
+    if (o) Object.assign(n, { x: o.x, y: o.y, vx: o.vx, vy: o.vy });
+    else { n.x = cw / 2 + (Math.random() - .5) * 140; n.y = ch / 2 + (Math.random() - .5) * 140; n.vx = n.vy = 0; }
+  }
+  N = nodes; E = edges.map(([a, b]) => [N.find((n) => n.id === a), N.find((n) => n.id === b)]).filter(([a, b]) => a && b);
+}
+
+document.getElementById("chips").innerHTML = Object.entries(GROEPEN).map(([k, g]) =>
+  `<button class="chip" data-g="${k}"><i style="background:${g.kleur}"></i>${g.naam}</button>`).join("");
+document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+  const g = c.dataset.g; uit.has(g) ? uit.delete(g) : uit.add(g); c.classList.toggle("uit", uit.has(g)); warm = 1;
+});
+
+const net = document.getElementById("net"), ctx = net.getContext("2d");
+let dpr = 1, warm = 1, sleep = null;
+function maatNet() {
+  dpr = window.devicePixelRatio || 1;
+  net.width = net.clientWidth * dpr; net.height = net.clientHeight * dpr; warm = 1;
+}
+window.addEventListener("resize", maatNet);
+const zichtbaar = (n) => !uit.has(n.groep);
+
+function stap() {
+  const W = net.clientWidth, H = net.clientHeight;
+  if (!W || !H) { requestAnimationFrame(stap); return; }
+  if (warm > 0.02) {
+    const vis = N.filter(zichtbaar);
+    for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+      const a = vis[i], b = vis[j]; let dx = b.x - a.x, dy = b.y - a.y; let d2 = dx * dx + dy * dy || .01;
+      if (d2 > 90000) continue;
+      const f = 1500 / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
+      a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+    }
+    for (const [a, b] of E) {
+      if (!zichtbaar(a) || !zichtbaar(b)) continue;
+      const rust = (a.groep === "agents" && b.groep === "agents") ? 62 : (a.id === "kern" || b.id === "kern") ? 85 : 55;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - rust) * 0.02;
+      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+    }
+    for (const n of vis) {
+      n.vx += (W / 2 - n.x) * 0.0025; n.vy += (H / 2 - n.y) * 0.0025;
+      if (n === sleep) { n.vx = n.vy = 0; continue; }
+      n.vx *= 0.82; n.vy *= 0.82; n.x += n.vx * warm; n.y += n.vy * warm;
+      const m = n.r >= 8 ? 46 : n.r + 4; n.x = Math.max(m, Math.min(W - m, n.x)); n.y = Math.max(n.r + 4, Math.min(H - n.r - 4, n.y));
+    }
+    warm *= 0.995;
+  }
+  teken();
+  requestAnimationFrame(stap);
+}
+
+function teken() {
+  const W = net.clientWidth, H = net.clientHeight, t = performance.now() / 1000;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) / 1.4);
+  g.addColorStop(0, "#1a2150"); g.addColorStop(1, "#0a0f24"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const bezig = D?.actief ? "ag:" + D.status?.agent : null;
+  const buren = new Set();
+  if (gekozen) for (const [a, b] of E) { if (a === gekozen) buren.add(b); if (b === gekozen) buren.add(a); }
+  for (const [a, b] of E) {
+    if (!zichtbaar(a) || !zichtbaar(b)) continue;
+    const hl = gekozen && (a === gekozen || b === gekozen);
+    ctx.strokeStyle = hl ? "rgba(255,255,255,.55)" : "rgba(160,170,230,.16)"; ctx.lineWidth = hl ? 1.3 : 1;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (const n of N) {
+    if (!zichtbaar(n)) continue;
+    const kl = GROEPEN[n.groep].kleur, dim = gekozen && n !== gekozen && !buren.has(n);
+    ctx.globalAlpha = dim ? 0.3 : 1;
+    if (n.id === bezig) {
+      const p = (t % 1.4) / 1.4;
+      ctx.strokeStyle = `rgba(59,255,110,${1 - p})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 4 + p * 16, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = kl; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0a0f24"; ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.45, 0, 7); ctx.fill();
+    const label = n.r >= 8 || n === gekozen || buren.has(n);
+    if (label) {
+      ctx.font = `${n.r >= 12 ? 700 : 500} ${n.r >= 12 ? 15 : 13}px system-ui, sans-serif`;
+      const w = ctx.measureText(n.naam).width;
+      ctx.fillStyle = "rgba(10,15,36,.75)"; ctx.fillRect(n.x - w / 2 - 4, n.y + n.r + 4, w + 8, 18);
+      ctx.fillStyle = "#e8ebff"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(n.naam, n.x, n.y + n.r + 6);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function raak(e) {
+  const r = net.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 26 * 26;
+  for (const n of N) { if (!zichtbaar(n)) continue; const d = (n.x - x) ** 2 + (n.y - y) ** 2; if (d < bd) { bd = d; best = n; } }
+  return { n: best, x, y };
+}
+let beweeg = false;
+net.addEventListener("pointerdown", (e) => { const { n } = raak(e); if (n) { sleep = n; beweeg = false; net.setPointerCapture(e.pointerId); } });
+net.addEventListener("pointermove", (e) => { if (!sleep) return; const { x, y } = raak(e); sleep.x = x; sleep.y = y; beweeg = true; warm = Math.max(warm, .5); });
+net.addEventListener("pointerup", (e) => {
+  if (sleep && !beweeg) selecteer(sleep.id);
+  else if (!sleep) { gekozen = null; document.getElementById("info").innerHTML = '<span class="grijs">Tik op een bolletje om te zien wat het is.</span>'; }
+  sleep = null;
+});
+function selecteer(id) {
+  gekozen = N.find((n) => n.id === id) || null;
+  if (!gekozen) return;
+  const bur = E.filter(([a, b]) => a === gekozen || b === gekozen).map(([a, b]) => (a === gekozen ? b : a).naam);
+  let extra = "";
+  if (gekozen.groep === "agents" && D?.actief && D.status?.agent === id.slice(3)) extra = `<div style="color:var(--groen);margin-top:6px">Nu bezig: ${esc(D.status.taak)}</div>`;
+  document.getElementById("info").innerHTML = `<h3 style="color:${GROEPEN[gekozen.groep].kleur}">${esc(gekozen.naam)}</h3>${esc(gekozen.info)}${extra}<div class="grijs" style="margin-top:6px">Verbonden met: ${bur.map(esc).join(", ")}</div>`;
+}
+
+// ------------------------------------------------------------------ lijsten
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tijd = (ms) => { const d = new Date(ms), v = new Date(); const t = d.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === v.toDateString() ? t : d.toLocaleDateString("nl-BE", { day: "numeric", month: "short" }) + " " + t; };
+
+function tekenLijsten(d) {
+  const ingepland = d.vandaag.filter((w) => w.youtube).length;
+  document.getElementById("cijfers").innerHTML =
+    `<div class="cijfer"><b>${d.vandaag.length}/3</b><span>clips vandaag</span></div>` +
+    `<div class="cijfer"><b>${ingepland}</b><span>op YouTube</span></div>` +
+    `<div class="cijfer"><b>${d.volgendeRun ? d.volgendeRun.tijd : "-"}</b><span>volgende run${d.volgendeRun?.dag === "morgen" ? " (morgen)" : ""}</span></div>`;
+  document.getElementById("komend").innerHTML = d.komend.length ? d.komend.map((w) =>
+    `<div class="rij"><span class="t">${esc(w.tijd.slice(5, 10).split("-").reverse().join("/"))}<br>${esc(w.tijd.slice(11))}</span>
+     <span class="x">${w.youtube ? `<a href="${esc(w.youtube)}" target="_blank" rel="noopener">${esc(w.titel)}</a>` : esc(w.titel)}
+     <br><span style="color:var(--zacht);font-size:12px">${w.youtube ? "ingepland" : "wacht op upload"} · score ${esc(w.score)}</span></span></div>`).join("")
+    : '<div class="leeg">Nog niets ingepland. De volgende run vult dit aan.</div>';
+  const feed = d.activiteit.length
+    ? d.activiteit.slice(0, 18).map((r) => { const a = AG[r.agent];
+        return `<div class="rij"><span class="t">${tijd(r.t).slice(-5)}</span><span class="a" style="color:${a ? a.kleur : "#8a93c4"}">${a ? a.naam : "Rust"}</span><span class="x ${/^fout/.test(r.taak) ? "fout" : ""}">${esc(r.taak)}</span></div>`; }).join("")
+    : d.logStaart.length ? d.logStaart.slice(0, 15).map((l) => `<div class="rij"><span class="x">${esc(l)}</span></div>`).join("")
+    : '<div class="leeg">Nog geen activiteit. Zodra een run start, zie je hier wat elke agent doet.</div>';
+  document.getElementById("feed").innerHTML = feed;
+}
+
+function volgendeRunNu(d) {      // opnieuw rekenen: de data kan van uren geleden zijn
+  const nu = new Date();
+  for (let k = 0; k < 2; k++) for (const r of d.runs) {
+    const [h, m] = r.split(":").map(Number); const t = new Date(nu); t.setDate(t.getDate() + k); t.setHours(h, m, 0, 0);
+    if (t > nu) return { tijd: r, dag: k ? "morgen" : "vandaag" };
+  }
+}
+function tekenStand(d) {
+  document.getElementById("stip").classList.toggle("live", d.actief);
+  const a = d.actief ? AG[d.status?.agent] : null;
+  const v = d.volgendeRun;
+  const vers = d.oud == null ? "" : d.oud < 15 * 60 * 1000 ? "" : ` · <span style="color:#ffa94d">laatste stand ${esc(tijd(d.nu))} (pc uit of slaapt)</span>`;
+  const v2 = v && d.oud ? volgendeRunNu(d) : v;
+  document.getElementById("standTekst").innerHTML = (a
+    ? `<b>${a.naam}</b> · ${esc(d.status.taak)}`
+    : `Iedereen wacht · volgende run ${v2 ? `${v2.dag} om ${v2.tijd}` : "-"}`) + vers;
+}
+
+// ------------------------------------------------------------------ verversen
+async function haal() {
+  try {
+    const r = await fetch(ONLINE ? "data.json?t=" + Date.now() : "/api/data", { cache: "no-store" });
+    D = await r.json();
+    if (ONLINE) {                     // app op GitHub: stand kan oud zijn als de pc uit staat
+      D.oud = Date.now() - D.nu;
+      if (D.oud > 20 * 60 * 1000) D.actief = false;
+    }
+    tekenStand(D); tekenKamer(D); tekenTegels(D); tekenLijsten(D);
+    const had = N.length; bouwNet(D); if (!had) warm = 1;
+    if (gekozen) selecteer(gekozen.id);
+  } catch (e) {
+    document.getElementById("standTekst").textContent = "Geen verbinding met je pc. Staat hij aan?";
+    document.getElementById("stip").classList.remove("live");
+  }
+}
+maatNet(); haal(); setInterval(haal, ONLINE ? 30000 : 5000); requestAnimationFrame(stap);
+</script>
+</body>
+</html>
