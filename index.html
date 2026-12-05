@@ -85,7 +85,8 @@
   .swipehint { display: flex; justify-content: center; gap: 6px; margin: 6px 0 2px; }
   .swipehint i { width: 7px; height: 7px; border-radius: 50%; background: #3a4475; display: inline-block; }
   .swipehint i.aan { background: var(--roze); width: 18px; border-radius: 4px; }
-  .kaartvak { position: relative; }
+  .kaartvak { position: relative; margin: 0 -14px; }
+  .kaartvak .kamer { height: min(150vw, 84vh); border-radius: 0; background: #010207; }
   .kaartvak .kamer { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
   .zoomknoppen { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 5px; }
   .zoomknoppen button { width: 32px; height: 32px; border-radius: 10px; opacity: .85; font-size: 18px !important; border: 1px solid #3a4475; background: rgba(11,16,34,.85); color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; backdrop-filter: blur(6px); }
@@ -169,7 +170,7 @@
 
   <section class="scherm aan" id="kantoor">
     <div class="kaartvak">
-      <svg class="kamer" id="kamer" viewBox="2000 0 960 600" role="img" aria-label="Ruimtestation met de agents">
+      <svg class="kamer" id="kamer" viewBox="2000 0 640 960" role="img" aria-label="Ruimtestation met de agents">
         <defs><g id="m_vice"></g><g id="m_dieren"></g><g id="dyn_vice"></g><g id="dyn_dieren"></g><g id="top_vice"></g><g id="top_dieren"></g></defs>
         <g id="laagStation"></g>
       </svg>
@@ -496,6 +497,133 @@ function opBocht([a, b], u) {
   return [bz(a[0], c1[0], c2[0], b[0]), bz(a[1], c1[1], c2[1], b[1])];
 }
 
+// ---- grote ramen, elk met een eigen uitzicht (kamer-coördinaten)
+const RAMEN = { vice: ["aardeDag", "aardeNacht", "zonsopgang", "paneel"], dieren: ["maan", "melkweg", "module", "aurora"] };
+function zaad(n) { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function sterretjes(R, cx, cy, r, n, kl = "#fff") {
+  let s = "";
+  for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r; s += `<circle cx="${f1(cx + Math.cos(a) * d)}" cy="${f1(cy + Math.sin(a) * d)}" r="${(0.15 + R() * 0.35).toFixed(2)}" fill="${kl}" opacity="${(0.4 + R() * 0.6).toFixed(2)}"/>`; }
+  return s;
+}
+const anim = (van, tot, dur) => `<animateTransform attributeName="transform" type="translate" values="${van};${tot};${van}" dur="${dur}s" repeatCount="indefinite"/>`;
+function uitzicht(soort, cx, cy, r, R) {
+  let s = `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="#02030a"/>`;
+  if (soort === "aardeDag") {
+    s += sterretjes(R, cx, cy - 10, r, 10);
+    s += `<g>${anim("0 0", "-6 1", 70)}<circle cx="${cx + 8}" cy="${cy + 118}" r="112" fill="url(#vAarde)"/>`;
+    for (let i = 0; i < 16; i++) { const x = cx - 26 + R() * 56, y = cy + 8 + R() * 20; s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(2 + R() * 6)}" ry="${f1(0.6 + R() * 1.4)}" fill="#fff" opacity="${(0.5 + R() * 0.4).toFixed(2)}"/>`; }
+    s += `<path d="M${cx - 22} ${cy + 18} q8 -4 14 0 t12 -2 l2 8 h-28z" fill="#5b7f3a" opacity=".55"/>`;
+    s += `<circle cx="${cx + 8}" cy="${cy + 118}" r="113.5" fill="none" stroke="#9fdcff" stroke-width="2" opacity=".9"/><circle cx="${cx + 8}" cy="${cy + 118}" r="117" fill="none" stroke="#5fb0ff" stroke-width="4" opacity=".25"/></g>`;
+  } else if (soort === "aardeNacht") {
+    s += sterretjes(R, cx, cy - 12, r, 16);
+    s += `<g>${anim("0 0", "-5 0", 60)}<circle cx="${cx - 4}" cy="${cy + 104}" r="98" fill="#040b1e"/>`;
+    for (let k = 0; k < 6; k++) { const ox = cx - 22 + R() * 44, oy = cy + 10 + R() * 14;
+      for (let i = 0; i < 9; i++) s += `<circle cx="${f1(ox + (R() - 0.5) * 7)}" cy="${f1(oy + (R() - 0.5) * 3)}" r="${(0.3 + R() * 0.5).toFixed(2)}" fill="${R() > 0.3 ? "#ffcf6b" : "#fff1c2"}" opacity="${(0.6 + R() * 0.4).toFixed(2)}"/>`; }
+    s += `<circle cx="${cx - 4}" cy="${cy + 104}" r="98.6" fill="none" stroke="#3b6fd8" stroke-width="1.2" opacity=".55"/></g>`;
+  } else if (soort === "zonsopgang") {
+    s += sterretjes(R, cx, cy - 14, r, 8);
+    s += `<circle cx="${cx}" cy="${cy + 92}" r="86" fill="#050d22"/>`;
+    for (const [d, kl, w, o] of [[0.5, "#ffb347", 2.2, 0.95], [2.2, "#ff6a2b", 2, 0.7], [4, "#3f8cff", 3, 0.45], [7, "#1b3f9e", 4, 0.25]])
+      s += `<circle cx="${cx}" cy="${cy + 92}" r="${86 + d}" fill="none" stroke="${kl}" stroke-width="${w}" opacity="${o}"/>`;
+    s += `<g>${anim("0 1.5", "0 -1.5", 50)}<circle cx="${cx + 7}" cy="${cy + 6}" r="16" fill="url(#vZon)"/><circle cx="${cx + 7}" cy="${cy + 6}" r="2.6" fill="#fff"/>
+      ${[0, 45, 90, 135].map((a) => `<line x1="${cx + 7 - 12 * Math.cos(a * Math.PI / 180)}" y1="${cy + 6 - 12 * Math.sin(a * Math.PI / 180)}" x2="${cx + 7 + 12 * Math.cos(a * Math.PI / 180)}" y2="${cy + 6 + 12 * Math.sin(a * Math.PI / 180)}" stroke="#fff6d8" stroke-width=".35" opacity=".7"/>`).join("")}</g>`;
+  } else if (soort === "paneel") {
+    s += sterretjes(R, cx, cy, r, 18);
+    s += `<circle cx="${cx - 30}" cy="${cy + 120}" r="104" fill="url(#vAarde)" opacity=".9"/>`;
+    s += `<g>${anim("0 0", "2 -1", 40)}<rect x="${cx - 40}" y="${cy - 9}" width="80" height="4" fill="#9aa3b8" transform="rotate(-18 ${cx} ${cy})"/>`;
+    const q = `${cx - 6},${cy - 30} ${cx + 30},${cy - 42} ${cx + 30},${cy + 8} ${cx - 6},${cy + 20}`;
+    s += `<polygon points="${q}" fill="#1a2a66" stroke="#c9a227" stroke-width=".8"/>`;
+    for (let j = 1; j < 6; j++) s += `<line x1="${cx - 6 + j * 6}" y1="${cy - 30 - j * 2}" x2="${cx - 6 + j * 6}" y2="${cy + 20 - j * 2}" stroke="#6d82d8" stroke-width=".35"/>`;
+    for (let j = 1; j < 8; j++) s += `<line x1="${cx - 6}" y1="${cy - 30 + j * 6.25}" x2="${cx + 30}" y2="${cy - 42 + j * 6.25}" stroke="#6d82d8" stroke-width=".35"/>`;
+    s += `<polygon points="${q}" fill="url(#vGlans)"/></g>`;
+  } else if (soort === "maan") {
+    s += sterretjes(R, cx, cy, r, 28);
+    s += `<g>${anim("0 0", "-4 2", 90)}<circle cx="${cx + 6}" cy="${cy - 5}" r="6.5" fill="#d9d6cf"/>`;
+    for (const [dx, dy, rr] of [[-2, -2, 1.4], [2, 1, 1.1], [-1, 3, 0.8], [3, -3, 0.7], [0.5, -0.5, 0.5]]) s += `<circle cx="${cx + 6 + dx}" cy="${cy - 5 + dy}" r="${rr}" fill="#a9a49a" opacity=".8"/>`;
+    s += `<path d="M${cx + 6} ${cy - 11.5} a6.5 6.5 0 0 1 0 13 a3.5 6.5 0 0 0 0 -13z" fill="#02030a" opacity=".72"/></g>`;
+    s += `<circle cx="${cx - 40}" cy="${cy + 112}" r="100" fill="url(#vAarde)" opacity=".85"/>`;
+  } else if (soort === "melkweg") {
+    s += `<g>${anim("0 0", "-3 -2", 120)}<g transform="rotate(-35 ${cx} ${cy})">`;
+    for (let i = 0; i < 4; i++) s += `<ellipse cx="${cx - 12 + i * 8}" cy="${cy + (R() - 0.5) * 3}" rx="${f1(14 + R() * 6)}" ry="${f1(4 + R() * 2)}" fill="url(#vNevel)" opacity="${(0.35 + R() * 0.3).toFixed(2)}"/>`;
+    s += `<ellipse cx="${cx}" cy="${cy + 1}" rx="22" ry="1.2" fill="#02030a" opacity=".55"/>`;
+    for (let i = 0; i < 70; i++) s += `<circle cx="${f1(cx + (R() - 0.5) * 50)}" cy="${f1(cy + (R() + R() + R() - 1.5) * 6)}" r="${(0.12 + R() * 0.3).toFixed(2)}" fill="#fff" opacity="${(0.4 + R() * 0.6).toFixed(2)}"/>`;
+    s += `</g>` + sterretjes(R, cx, cy, r, 20, "#cfe0ff") + `<ellipse cx="${cx - 9}" cy="${cy + 9}" rx="7" ry="4" fill="#ff5fa2" opacity=".12"/></g>`;
+  } else if (soort === "module") {
+    s += sterretjes(R, cx, cy, r, 22);
+    s += `<circle cx="${cx + 30}" cy="${cy + 125}" r="110" fill="url(#vAarde)" opacity=".8"/>`;
+    s += `<g>${anim("0 0", "1.5 -1", 45)}<rect x="${cx - 30}" y="${cy - 14}" width="44" height="22" rx="2" fill="url(#metaalW)"/><ellipse cx="${cx + 14}" cy="${cy - 3}" rx="4" ry="11" fill="#c8cedb" stroke="#7b8499" stroke-width=".5"/>
+      <rect x="${cx - 30}" y="${cy + 3}" width="44" height="1.4" fill="#ec4899"/>${[0, 1, 2].map((j) => `<circle cx="${cx - 22 + j * 12}" cy="${cy - 6}" r="1.6" fill="#ffd27a" opacity=".85"/>`).join("")}
+      <rect x="${cx - 36}" y="${cy - 30}" width="3" height="48" fill="#9aa3b8"/><rect x="${cx - 42}" y="${cy - 38}" width="16" height="10" fill="#1a2a66" stroke="#c9a227" stroke-width=".4"/></g>`;
+  } else if (soort === "aurora") {
+    s += sterretjes(R, cx, cy - 12, r, 18);
+    s += `<circle cx="${cx}" cy="${cy + 100}" r="92" fill="#030a1a"/><circle cx="${cx}" cy="${cy + 100}" r="92.6" fill="none" stroke="#2c5fd0" stroke-width="1" opacity=".5"/>`;
+    s += `<g opacity=".8"><animate attributeName="opacity" values=".55;.95;.55" dur="7s" repeatCount="indefinite"/>`;
+    for (let i = 0; i < 9; i++) { const x = cx - 20 + i * 5; s += `<rect x="${x}" y="${cy - 6 + Math.sin(i) * 3}" width="3.4" height="${f1(14 + R() * 6)}" fill="url(#vAurora)" opacity="${(0.5 + R() * 0.5).toFixed(2)}"/>`; }
+    s += `</g>`;
+    for (let i = 0; i < 14; i++) s += `<circle cx="${f1(cx - 18 + R() * 36)}" cy="${f1(cy + 12 + R() * 8)}" r=".4" fill="#ffcf6b" opacity=".8"/>`;
+  }
+  return s;
+}
+function raam(k, i, cx, cy) {
+  const r = 21, id = `raam_${k}_${i}`, R = zaad((k === "vice" ? 11 : 97) + i * 131);
+  let s = `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#5a6478"/><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#2b3242"/>`;
+  s += `<g clip-path="url(#${id})">${uitzicht(RAMEN[k][i], cx, cy, r, R)}</g>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#glansG)" opacity=".7"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#11151f" stroke-width="1.2"/>`;
+  for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4; s += `<circle cx="${f1(cx + Math.cos(a) * (r + 4))}" cy="${f1(cy + Math.sin(a) * (r + 4))}" r=".9" fill="#9aa3b8"/>`; }
+  return s;
+}
+
+// ---- versiering binnenin (vóór de werkplekken getekend, zodat bordjes altijd zichtbaar blijven)
+function versiering(k, x0, T) {
+  let s = "";
+  const X = (x) => x0 + x;
+  const label = (x, y, w, tekst, kl = "#f4f6fb", tk = "#1b2033") => `<rect x="${X(x)}" y="${y}" width="${w}" height="6" rx="1" fill="${kl}"/><text x="${X(x + w / 2)}" y="${y + 4.5}" font-size="4.2" text-anchor="middle" fill="${tk}" font-family="system-ui" font-weight="800">${tekst}</text>`;
+  const velcro = (x, y, w = 8, h = 5) => `<rect x="${X(x)}" y="${y}" width="${w}" height="${h}" rx="1" fill="#3a3f4d" opacity=".55"/>`;
+  // kabelbundels met bindbandjes langs boven en onder
+  for (const y of [55, 230]) {
+    s += `<path d="M${X(70)} ${y} C${X(150)} ${y + 6} ${X(330)} ${y - 6} ${X(470)} ${y}" stroke="#2d3340" stroke-width="3" fill="none" opacity=".6"/>`;
+    s += `<path d="M${X(70)} ${y + 1.5} C${X(150)} ${y + 7.5} ${X(330)} ${y - 4.5} ${X(470)} ${y + 1.5}" stroke="${T.acc2}" stroke-width="1" fill="none" opacity=".55"/>`;
+    for (let i = 0; i < 9; i++) s += `<rect x="${X(80 + i * 44)}" y="${y - 2}" width="1.6" height="6" fill="#e5e8ef" opacity=".8"/>`;
+  }
+  // tussen de ramen: gasflessen-labels, rooster, tablet
+  s += `<g>${label(132, 40, 24, "O₂  N₂")}<circle cx="${X(136)}" cy="50" r="1.4" fill="#22c55e" class="gloed"/><circle cx="${X(141)}" cy="50" r="1.4" fill="#f59e0b"/>${velcro(148, 47)}</g>`;
+  s += `<g><rect x="${X(226)}" y="40" width="28" height="16" rx="2" fill="#aeb6c6" stroke="#7b8499" stroke-width=".7"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${X(229)}" y="${42.5 + i * 2.6}" width="22" height="1.3" rx=".6" fill="#6b7488"/>`).join("")}${label(226, 58, 28, "VENT")}</g>`;
+  s += `<g><rect x="${X(322)}" y="39" width="26" height="18" rx="2" fill="#1b2033"/><rect x="${X(324)}" y="41" width="22" height="13" rx="1" fill="#0b1022"/>
+    <rect x="${X(326)}" y="43" width="12" height="1.4" fill="${T.acc}"/><rect x="${X(326)}" y="46.5" width="16" height="1.4" fill="${T.acc3}" opacity=".8"/><rect x="${X(326)}" y="50" width="9" height="1.4" fill="${T.acc2}" opacity=".8"/>${velcro(330, 60, 10, 4)}</g>`;
+  // laptop op de wand (rechtsboven)
+  s += `<g><rect x="${X(426)}" y="80" width="34" height="22" rx="1.6" fill="#20263a"/><rect x="${X(428)}" y="82" width="30" height="18" rx="1" fill="#0b1022"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="${X(430)}" y="${84.5 + i * 3.6}" width="${[22, 16, 25, 12][i]}" height="1.3" fill="${[T.acc, "#e8ebff", T.acc3, "#22c55e"][i]}" opacity=".8"/>`).join("")}
+    <polygon points="${X(424)},102 ${X(462)},102 ${X(465)},107 ${X(421)},107" fill="#3a4152"/>${velcro(466, 84, 6, 10)}</g>`;
+  // slaapzak (links boven het bronluik)
+  s += `<g><rect x="${X(6)}" y="84" width="28" height="40" rx="6" fill="#3557a8"/><rect x="${X(9)}" y="88" width="22" height="9" rx="4" fill="#e8ecf4"/>
+    <path d="M${X(10)} 101 h20 M${X(10)} 108 h20 M${X(10)} 115 h20" stroke="#26407e" stroke-width="1"/><circle cx="${X(20)}" cy="92.5" r="3" fill="#f1c27d"/>${label(8, 77, 24, "CREW")}</g>`;
+  // EHBO-kit en blusser (onder de luiken)
+  s += `<g><rect x="${X(8)}" y="196" width="22" height="16" rx="2" fill="#f4f6fb" stroke="#9aa3b8" stroke-width=".7"/><path d="M${X(19)} 199 v10 M${X(14)} 204 h10" stroke="#dc2626" stroke-width="2.6"/>${velcro(34, 198, 6, 10)}</g>`;
+  s += `<g><rect x="${X(426)}" y="196" width="10" height="28" rx="4" fill="#dc2626"/><rect x="${X(428)}" y="192" width="6" height="5" rx="1" fill="#1b2033"/><rect x="${X(426)}" y="206" width="10" height="4" fill="#f4f6fb"/>
+    <rect x="${X(442)}" y="198" width="28" height="22" rx="3" fill="#f4f6fb" stroke="#9aa3b8" stroke-width=".7"/><text x="${X(456)}" y="211" font-size="5" text-anchor="middle" fill="#1b2033" font-family="system-ui" font-weight="900">O₂ MASK</text></g>`;
+  // opbergtassen (CTB) onderaan
+  for (const [x, t] of [[238, "FOOD"], [276, "CTB 04"]]) s += `<g><rect x="${X(x)}" y="224" width="34" height="18" rx="4" fill="#ece8dc" stroke="#b9b3a2" stroke-width=".8"/><rect x="${X(x + 3)}" y="227" width="28" height="7" rx="1" fill="#fff"/>
+    <text x="${X(x + 17)}" y="232.6" font-size="4.6" text-anchor="middle" fill="#1b2033" font-family="system-ui" font-weight="900">${t}</text><path d="M${X(x + 4)} 238 h26" stroke="#b9b3a2" stroke-width=".8"/></g>`;
+  // lampjes in de wand
+  for (let i = 0; i < 7; i++) s += `<circle cx="${X(80 + i * 60)}" cy="166.5" r="1.3" fill="${i % 3 ? T.acc3 : T.acc}" ${i % 2 ? 'class="gloed"' : ""}/>`;
+  if (k === "vice") {
+    // neon-strips en een Vice City-poster
+    s += `<rect x="${X(70)}" y="33.5" width="400" height="1.6" rx=".8" fill="${T.acc}" class="gloed"/><rect x="${X(70)}" y="274.5" width="400" height="1.4" rx=".7" fill="${T.acc2}" class="gloed"/>`;
+    s += `<g><rect x="${X(126)}" y="58" width="22" height="18" rx="1.5" fill="url(#vPoster)" stroke="#1b2033" stroke-width=".8"/><circle cx="${X(137)}" cy="68" r="4.5" fill="#ffd166"/>
+      <path d="M${X(128)} 73 h18" stroke="#1b2033" stroke-width="2"/><path d="M${X(142)} 73 v-8 m0 0 q-3 -1 -4 1 m4 -1 q3 -1 4 1" stroke="#1b2033" stroke-width=".7" fill="none"/></g>`;
+    s += `<text x="${X(362)}" y="236" font-size="9" text-anchor="middle" fill="${T.acc}" class="gloed" font-family="system-ui" font-weight="900" font-style="italic">★ 5 ★</text>`;
+  } else {
+    // groeikast met planten, dierenfoto's en potjes
+    s += `<g><rect x="${X(124)}" y="56" width="26" height="22" rx="2" fill="#2b1f3f" stroke="#7b8499" stroke-width=".7"/><rect x="${X(126)}" y="58" width="22" height="2" fill="#ff4fd8" class="gloed"/>
+      ${[0, 1, 2, 3].map((j) => `<path d="M${X(129 + j * 5)} 76 q-2 -6 1 -11 q3 4 -1 11" fill="#22c55e"/>`).join("")}</g>`;
+    for (const [x, e] of [[196, "🦁"], [220, "🐢"], [314, "🐘"], [338, "🦜"]]) s += `<g transform="rotate(${x % 3 - 1} ${X(x + 8)} 116)"><rect x="${X(x)}" y="104" width="16" height="19" fill="#fff" stroke="#c9ccd4" stroke-width=".6"/><rect x="${X(x + 2)}" y="106" width="12" height="11" fill="#cde7c6"/><text x="${X(x + 8)}" y="115" font-size="8" text-anchor="middle">${e}</text></g>`;
+    for (let j = 0; j < 4; j++) s += `<g><rect x="${X(320 + j * 9)}" y="226" width="7" height="12" rx="1.5" fill="#bde3ff" opacity=".7" stroke="#7b8499" stroke-width=".5"/><rect x="${X(320 + j * 9)}" y="224" width="7" height="2.5" fill="${T.acc2}"/><circle cx="${X(323.5 + j * 9)}" cy="233" r="2" fill="${["#16a34a", "#f59e0b", "#a855f7", "#0ea5e9"][j]}" opacity=".7"/></g>`;
+    s += `<rect x="${X(70)}" y="274.5" width="400" height="1.4" rx=".7" fill="${T.acc2}" opacity=".8"/>`;
+  }
+  return s;
+}
+
 function module(k, d, actief) {
   const x0 = MOD[k], T = THEMA(k), L = lijstVan(k), P = plekken(k);
   let s = "";
@@ -509,12 +637,9 @@ function module(k, d, actief) {
   // kabelgoten boven en onder
   for (const [y, kl] of [[44, "#4b5568"], [47, "#d97706"], [50, "#2563eb"], [262, "#4b5568"], [265, "#16a34a"], [268, "#dc2626"]])
     s += `<path d="M${x0} ${y} q60 3 120 0 t120 0 t120 0 t120 0" stroke="${kl}" stroke-width="1.6" fill="none" opacity=".75"/>`;
-  // patrijspoorten met de aarde
-  for (const px of [x0 + 120, x0 + 270, x0 + 400]) {
-    s += `<circle cx="${px}" cy="72" r="15" fill="#5a6478"/><circle cx="${px}" cy="72" r="12.5" fill="url(#ruimteG)"/>
-      <circle cx="${px - 2}" cy="${86}" r="12" fill="url(#aardeG)" clip-path="url(#raam${k}${px})"/>
-      <circle cx="${px}" cy="72" r="12.5" fill="url(#glansG)"/>`;
-  }
+  // versiering + grote ramen met elk een eigen uitzicht
+  s += versiering(k, x0, T);
+  RAMEN[k].forEach((_, i) => (s += raam(k, i, x0 + 96 + i * 96, 62)));
   // handgrepen
   for (let i = 0; i < 9; i++) s += `<rect x="${x0 + 30 + i * 52}" y="153" width="14" height="3.2" rx="1.6" fill="#5f86d4" opacity=".9"/>`;
   // lichtstrook
@@ -683,17 +808,18 @@ function dynVoor() {
 }
 
 // ------------------------------------------------------------------ het station (enige weergave) + kaart-navigatie
-const OV = { x: 2000, y: 0, w: 960, h: 600 };
+const OV = { x: 2000, y: 0, w: 640, h: 960 };
 const AX = [1, 0], UP = [0, -1], DP = [-0.866, 0.5], DIEP = [-0.42, 0.3];
 const plus = (p, d, s) => [p[0] + d[0] * s, p[1] + d[1] * s];
-const MODL = 352, SCHAAL = MODL / VBW, MODR = 242 * SCHAAL / 1.75;
-const TUNNEL = 160;                                   // verbindingstunnel tussen de modules
-const NODE = [2040 + MODL + TUNNEL / 2, 300];
+const MODL = 470, SCHAAL = MODL / VBW, MODR = 242 * SCHAAL / 1.75;
+const MX0 = OV.x + (OV.w - MODL) / 2, RIJ = { vice: 262, dieren: 652 };
+const TX = MX0 + MODL * 0.72;                          // x van de verticale tunnel
+const NODE = [TX, (RIJ.vice + RIJ.dieren) / 2];
 const OVMOD = {
-  vice: { P0: [2040, 300], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
-  dieren: { P0: [2040 + MODL + TUNNEL, 300], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
-  tunnel: { P0: [2040 + MODL - 4, 300], as: AX, L: TUNNEL + 8, R: 38, p1: UP, p2: DIEP },
-  nieuw: { P0: plus(NODE, UP, 40), as: UP, L: 80, R: 30, p1: AX, p2: DIEP },
+  vice: { P0: [MX0, RIJ.vice], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
+  dieren: { P0: [MX0, RIJ.dieren], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
+  tunnel: { P0: [TX, RIJ.vice], as: [0, 1], L: RIJ.dieren - RIJ.vice, R: 34, p1: AX, p2: DIEP },
+  nieuw: { P0: [TX - 34, NODE[1]], as: [-1, 0], L: 96, R: 24, p1: UP, p2: DIEP },
 };
 function cirkel(c, m, th) { return [c[0] + m.R * (Math.cos(th) * m.p1[0] + Math.sin(th) * m.p2[0]), c[1] + m.R * (Math.cos(th) * m.p1[1] + Math.sin(th) * m.p2[1])]; }
 function romp(m) {
@@ -745,11 +871,87 @@ function cilinder(k, kleur, leeg) {
   // eindkap rechts + koppelring links
   s += `<polygon points="${ptsStr(boog(P1, m, 0, Math.PI * 2, 32))}" fill="url(#kapG)" stroke="#6b7488" stroke-width="1"/>`;
   s += `<polygon points="${ptsStr(boog(P1, m, 0, Math.PI * 2, 32).map((p) => [P1[0] + (p[0] - P1[0]) * 0.55, P1[1] + (p[1] - P1[1]) * 0.55]))}" fill="none" stroke="#7b8499" stroke-width="1.4"/>`;
-  s += `<polygon points="${ptsStr(boog(m.P0, m, Math.PI * 0.6, Math.PI * 1.4, 12))}" fill="none" stroke="#6b7488" stroke-width="3"/>`;
   return s;
 }
 
 let stationSleutel = "";
+function ruimte() {        // sterren, melkweg, zon, aarde: alles 1x getekend
+  const R = zaad(20261205), cx = OV.x + OV.w / 2, cy = OV.y + OV.h / 2;
+  let s = `<rect x="${OV.x - 500}" y="${OV.y - 500}" width="${OV.w + 1000}" height="${OV.h + 1000}" fill="url(#diepG)"/>`;
+  // melkweg: zachte band met stofbanen, schuin door het beeld
+  s += `<g transform="rotate(-58 ${cx} ${cy})" opacity=".9">`;
+  for (let i = 0; i < 16; i++) { const x = cx - 700 + i * 95 + (R() - 0.5) * 40; s += `<ellipse cx="${f1(x)}" cy="${f1(cy + (R() - 0.5) * 50)}" rx="${f1(120 + R() * 90)}" ry="${f1(48 + R() * 40)}" fill="url(${R() > 0.7 ? "#mwWarm" : "#mwKoel"})" opacity="${(0.18 + R() * 0.22).toFixed(2)}"/>`; }
+  for (let i = 0; i < 10; i++) { const x = cx - 650 + i * 140 + (R() - 0.5) * 60; s += `<ellipse cx="${f1(x)}" cy="${f1(cy + (R() - 0.5) * 22)}" rx="${f1(60 + R() * 70)}" ry="${f1(5 + R() * 9)}" fill="url(#stofG)" opacity="${(0.5 + R() * 0.4).toFixed(2)}" transform="rotate(${f1((R() - 0.5) * 14)} ${f1(x)} ${f1(cy)})"/>`; }
+  for (let i = 0; i < 320; i++) { const g = (R() + R() + R() - 1.5) * 70; s += `<circle cx="${f1(cx - 750 + R() * 1500)}" cy="${f1(cy + g)}" r="${(0.2 + R() * 0.45).toFixed(2)}" fill="#fff" opacity="${(0.25 + R() * 0.6).toFixed(2)}"/>`; }
+  s += `</g>`;
+  // sterrenveld in lagen, met kleur
+  const KL = ["#ffffff", "#ffffff", "#cfe0ff", "#dfe8ff", "#fff1d6", "#ffd9b8", "#ffc4a8"];
+  for (let i = 0; i < 420; i++) s += `<circle cx="${f1(OV.x - 120 + R() * (OV.w + 240))}" cy="${f1(OV.y - 120 + R() * (OV.h + 240))}" r="${(0.2 + R() * R() * 0.9).toFixed(2)}" fill="${KL[Math.floor(R() * KL.length)]}" opacity="${(0.3 + R() * 0.7).toFixed(2)}"/>`;
+  for (let i = 0; i < 26; i++) {
+    const x = OV.x - 40 + R() * (OV.w + 80), y = OV.y - 40 + R() * (OV.h * 0.85), kl = KL[Math.floor(R() * KL.length)], l = 4 + R() * 7;
+    s += `<g ${i < 14 ? `class="ster" style="animation-delay:${(R() * 4).toFixed(2)}s"` : ""}><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(3 + R() * 3)}" fill="url(#sterGloed)"/>
+      <path d="M${f1(x - l)} ${f1(y)} h${f1(2 * l)} M${f1(x)} ${f1(y - l)} v${f1(2 * l)}" stroke="${kl}" stroke-width=".35" opacity=".55"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${(0.8 + R() * 0.7).toFixed(2)}" fill="${kl}"/></g>`;
+  }
+  // zon linksboven met lensflare
+  const ZON = [OV.x - 10, OV.y - 25];
+  s += `<circle cx="${ZON[0]}" cy="${ZON[1]}" r="260" fill="url(#zon)"/><circle cx="${ZON[0]}" cy="${ZON[1]}" r="46" fill="url(#zonKern)"/>`;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.13, l = i % 2 ? 90 : 160; s += `<line x1="${ZON[0]}" y1="${ZON[1]}" x2="${f1(ZON[0] + Math.cos(a) * l)}" y2="${f1(ZON[1] + Math.sin(a) * l)}" stroke="#fff7dc" stroke-width="${i % 2 ? 0.8 : 1.4}" opacity=".35"/>`; }
+  for (const [t, r, kl, o] of [[0.32, 10, "#ffd27a", 0.16], [0.46, 22, "#7cc4ff", 0.08], [0.58, 6, "#ffffff", 0.2], [0.74, 34, "#b98cff", 0.06], [0.9, 14, "#7cffc4", 0.1]]) {
+    const x = ZON[0] + (cx - ZON[0]) * t * 1.6, y = ZON[1] + (cy - ZON[1]) * t * 1.6;
+    s += `<polygon points="${[0, 1, 2, 3, 4, 5].map((j) => `${f1(x + Math.cos(j * Math.PI / 3) * r)},${f1(y + Math.sin(j * Math.PI / 3) * r)}`).join(" ")}" fill="${kl}" opacity="${o}"/>`;
+  }
+  // de aarde: oceaan, continenten, wolken, atmosfeer, nachtkant met stadslichten
+  const E = [OV.x + 150, OV.y + OV.h + 600], ER = 720;
+  s += `<circle cx="${E[0]}" cy="${E[1]}" r="${ER + 34}" fill="url(#atmos)"/>`;
+  s += `<clipPath id="aardeClip"><circle cx="${E[0]}" cy="${E[1]}" r="${ER}"/></clipPath><g clip-path="url(#aardeClip)">`;
+  s += `<circle cx="${E[0]}" cy="${E[1]}" r="${ER}" fill="url(#aardeOV)"/>`;
+  s += `<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-700 0" dur="1200s" repeatCount="indefinite"/>`;
+  const blob = (x, y, r, sx, sy, kl, o) => {
+    const n = 16, p = [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283, rr = r * (0.55 + R() * 0.6); p.push([x + Math.cos(a) * rr * sx, y + Math.sin(a) * rr * sy]); }
+    let d = `M${f1((p[0][0] + p[n - 1][0]) / 2)} ${f1((p[0][1] + p[n - 1][1]) / 2)}`;
+    for (let i = 0; i < n; i++) { const q = p[i], v = p[(i + 1) % n]; d += ` Q${f1(q[0])} ${f1(q[1])} ${f1((q[0] + v[0]) / 2)} ${f1((q[1] + v[1]) / 2)}`; }
+    return `<path d="${d}" fill="${kl}" opacity="${o}"/>`;
+  };
+  for (let i = 0; i < 9; i++) {
+    const x = OV.x - 120 + i * 170 + R() * 60, y = OV.y + OV.h - 70 + R() * 90, r = 40 + R() * 50;
+    s += blob(x, y, r, 1.3, 0.45, "#3f6b35", 0.85) + blob(x + 10, y + 4, r * 0.6, 1.2, 0.4, "#8c7a4a", 0.6) + blob(x - 14, y - 3, r * 0.35, 1.1, 0.35, "#e9edf2", i % 4 === 0 ? 0.7 : 0);
+  }
+  for (let i = 0; i < 70; i++) { const x = OV.x - 150 + R() * 1450, y = OV.y + OV.h - 85 + R() * 120; s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(10 + R() * 36)}" ry="${f1(2 + R() * 5)}" fill="#fff" opacity="${(0.35 + R() * 0.5).toFixed(2)}" transform="rotate(${f1((R() - 0.5) * 12)} ${f1(x)} ${f1(y)})"/>`; }
+  for (let i = 0; i < 5; i++) { const x = OV.x + R() * 1200, y = OV.y + OV.h - 40 + R() * 60; s += `<path d="M${f1(x)} ${f1(y)} q14 -10 28 -2 q10 8 -4 12 q-12 2 -14 -6" stroke="#fff" stroke-width="3" fill="none" opacity=".45"/>`; }
+  s += `</g>`;
+  s += `<circle cx="${E[0]}" cy="${E[1]}" r="${ER}" fill="url(#oceaanGlans)"/>`;
+  s += `<rect x="${E[0] - ER}" y="${E[1] - ER}" width="${2 * ER}" height="${2 * ER}" fill="url(#nachtG)"/>`;
+  for (let k = 0; k < 16; k++) {
+    const ox = OV.x + 380 + R() * 300, oy = OV.y + OV.h - 50 + R() * 70;
+    for (let i = 0; i < 14; i++) s += `<circle cx="${f1(ox + (R() - 0.5) * 34)}" cy="${f1(oy + (R() - 0.5) * 8)}" r="${(0.35 + R() * 0.6).toFixed(2)}" fill="${R() > 0.25 ? "#ffcf6b" : "#fff3cf"}" opacity="${(0.5 + R() * 0.5).toFixed(2)}"/>`;
+  }
+  s += `</g>`;
+  s += `<circle cx="${E[0]}" cy="${E[1]}" r="${ER + 1.5}" fill="none" stroke="#bfe6ff" stroke-width="2.2" opacity=".85"/><circle cx="${E[0]}" cy="${E[1]}" r="${ER + 6}" fill="none" stroke="#5fb0ff" stroke-width="7" opacity=".28"/>`;
+  // maan, klein en ver weg
+  const M = [OV.x + OV.w - 42, NODE[1] + 14];
+  s += `<circle cx="${M[0]}" cy="${M[1]}" r="16" fill="url(#maanGloed)"/><circle cx="${M[0]}" cy="${M[1]}" r="7" fill="#dcd8cf"/>`;
+  for (const [dx, dy, r] of [[-2, -2, 1.5], [2.2, 1, 1.1], [-0.5, 3, 0.8], [3, -2.6, 0.7]]) s += `<circle cx="${M[0] + dx}" cy="${M[1] + dy}" r="${r}" fill="#aaa498" opacity=".8"/>`;
+  s += `<path d="M${M[0]} ${M[1] - 7} a7 7 0 0 1 0 14 a3 7 0 0 0 0 -14z" fill="#02030a" opacity=".55"/>`;
+  return s;
+}
+function truss() {         // dwarsbalk met zonnepanelen boven de bovenste module
+  const y = OV.y + 46, cx = OV.x + OV.w / 2;
+  let s = `<rect x="${cx - 4}" y="${y}" width="8" height="${RIJ.vice - y - 40}" fill="#8a93a8"/>`;
+  for (const o of [-5, 5]) s += `<line x1="${OV.x - 20}" y1="${y + o}" x2="${OV.x + OV.w + 20}" y2="${y + o}" stroke="#aab2c5" stroke-width="2.4"/>`;
+  for (let i = 0; i < 34; i++) { const x = OV.x - 20 + i * 20; s += `<line x1="${x}" y1="${y - 5}" x2="${x + 20}" y2="${y + 5}" stroke="#7b8499" stroke-width=".8"/>`; }
+  const paneel = (x0, x1) => {
+    let p = "";
+    for (const [ya, yb] of [[y - 34, y - 8], [y + 8, y + 34]]) {
+      p += `<rect x="${x0}" y="${ya}" width="${x1 - x0}" height="${yb - ya}" fill="url(#paneelG)" stroke="#c9a227" stroke-width="1"/>`;
+      for (let j = 1; j < Math.round((x1 - x0) / 11); j++) p += `<line x1="${x0 + j * 11}" y1="${ya}" x2="${x0 + j * 11}" y2="${yb}" stroke="#6d82d8" stroke-width=".45" opacity=".8"/>`;
+      p += `<line x1="${x0}" y1="${(ya + yb) / 2}" x2="${x1}" y2="${(ya + yb) / 2}" stroke="#6d82d8" stroke-width=".45" opacity=".8"/>`;
+      p += `<rect x="${x0}" y="${ya}" width="${x1 - x0}" height="${yb - ya}" fill="url(#paneelGlans)"/>`;
+    }
+    return p;
+  };
+  return s + paneel(OV.x + 6, cx - 70) + paneel(cx + 70, OV.x + OV.w - 6) + `<rect x="${cx - 22}" y="${y - 12}" width="44" height="24" rx="3" fill="url(#metaalG)" stroke="#6b7488"/>`;
+}
 function tekenStation() {
   const actief = { vice: !!RAW?.actief, dieren: !!RAW?.dieren?.actief };
   const sleutel = [actief.vice, actief.dieren, RAW?.kanaal?.naam, RAW?.dieren?.kanaal?.naam].join("|");
@@ -758,72 +960,59 @@ function tekenStation() {
   const TV = THEMA("vice"), TD = THEMA("dieren");
   let s = `<defs>
     <linearGradient id="metaalG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fa"/><stop offset=".5" stop-color="#cfd5e1"/><stop offset="1" stop-color="#8f98ad"/></linearGradient>
+    <linearGradient id="metaalW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf4"/><stop offset="1" stop-color="#8f98ad"/></linearGradient>
     <linearGradient id="schaduwBoven" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
     <radialGradient id="kapG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f4f6fa"/><stop offset="1" stop-color="#9aa3b8"/></radialGradient>
-    <radialGradient id="aardeOV" cx=".45" cy=".2" r=".75"><stop offset="0" stop-color="#5fb0ff"/><stop offset=".45" stop-color="#1b5fc9"/><stop offset=".8" stop-color="#0a2c6e"/><stop offset="1" stop-color="#030a20"/></radialGradient>
-    <radialGradient id="atmos" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#6ec1ff" stop-opacity="0"/><stop offset=".97" stop-color="#8fd3ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="zon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8e1" stop-opacity=".9"/><stop offset=".2" stop-color="#ffd27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="paneelG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3f8f"/><stop offset=".5" stop-color="#1a2a66"/><stop offset="1" stop-color="#3a2f6a"/></linearGradient>
+    <radialGradient id="diepG" cx=".3" cy=".1" r="1"><stop offset="0" stop-color="#0b1030"/><stop offset=".6" stop-color="#03050f"/><stop offset="1" stop-color="#010207"/></radialGradient>
+    <radialGradient id="mwKoel"><stop offset="0" stop-color="#b9c8ff" stop-opacity=".5"/><stop offset=".5" stop-color="#6b7fc9" stop-opacity=".18"/><stop offset="1" stop-color="#2a3570" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mwWarm"><stop offset="0" stop-color="#ffe2c4" stop-opacity=".55"/><stop offset=".5" stop-color="#d39a8a" stop-opacity=".18"/><stop offset="1" stop-color="#6b3f5a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="stofG"><stop offset="0" stop-color="#010207" stop-opacity=".9"/><stop offset="1" stop-color="#010207" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sterGloed"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".3" stop-color="#cfe0ff" stop-opacity=".2"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="zon"><stop offset="0" stop-color="#fff8e1" stop-opacity=".85"/><stop offset=".12" stop-color="#ffe2a0" stop-opacity=".4"/><stop offset=".4" stop-color="#ffb35c" stop-opacity=".1"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="zonKern"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fffaf0"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="maanGloed"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aardeOV" cx=".42" cy=".08" r=".6"><stop offset="0" stop-color="#3f8fe6"/><stop offset=".35" stop-color="#1d5fbf"/><stop offset=".7" stop-color="#0d3478"/><stop offset="1" stop-color="#061a3f"/></radialGradient>
+    <radialGradient id="oceaanGlans" cx=".3" cy=".02" r=".25"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="nachtG" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#020612" stop-opacity="0"/><stop offset=".62" stop-color="#020612" stop-opacity=".55"/><stop offset=".72" stop-color="#020612" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="atmos"><stop offset=".93" stop-color="#6ec1ff" stop-opacity="0"/><stop offset=".965" stop-color="#8fd3ff" stop-opacity=".55"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="paneelG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3f8f"/><stop offset=".5" stop-color="#16245c"/><stop offset="1" stop-color="#3a2f6a"/></linearGradient>
+    <linearGradient id="paneelGlans" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#ffd27a" stop-opacity="0"/><stop offset="1" stop-color="#ffd27a" stop-opacity=".12"/></linearGradient>
     <linearGradient id="wandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9b1c3"/><stop offset=".18" stop-color="#dfe3ec"/><stop offset=".5" stop-color="#f1f3f8"/><stop offset=".82" stop-color="#d8dde8"/><stop offset="1" stop-color="#9aa3b6"/></linearGradient>
     <linearGradient id="rekG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f8fb"/><stop offset="1" stop-color="#cdd3df"/></linearGradient>
-    <radialGradient id="ruimteG" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#0d1640"/><stop offset="1" stop-color="#02030a"/></radialGradient>
-    <radialGradient id="aardeG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#7cc4ff"/><stop offset=".5" stop-color="#1e6fd9"/><stop offset=".85" stop-color="#0b3a8a"/><stop offset="1" stop-color="#8fd3ff"/></radialGradient>
-    <radialGradient id="glansG" cx=".3" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="luikG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>`;
-  for (const k of ["vice", "dieren"]) for (const px of [MOD[k] + 120, MOD[k] + 270, MOD[k] + 400]) s += `<clipPath id="raam${k}${px}"><circle cx="${px}" cy="72" r="12.5"/></clipPath>`;
-  s += `</defs>`;
-  s += `<rect x="${OV.x - 400}" y="${OV.y - 300}" width="${OV.w + 800}" height="${OV.h + 600}" fill="#02030a"/>`;
-  for (let i = 0; i < 200; i++) { const x = OV.x - 300 + (Math.abs(Math.sin(i * 12.99) * 1e4) % 1) * (OV.w + 600), y = OV.y - 200 + (Math.abs(Math.sin(i * 78.23) * 1e4) % 1) * (OV.h + 400); s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${(0.5 + (i % 3) * 0.4).toFixed(1)}" fill="#fff" class="ster" style="animation-delay:${((i * 0.29) % 4).toFixed(2)}s"/>`; }
-  s += `<circle cx="${OV.x + 880}" cy="${OV.y + 60}" r="120" fill="url(#zon)"/>`;
-  s += `<circle cx="${OV.x + 330}" cy="${OV.y + 1290}" r="790" fill="url(#atmos)"/><circle cx="${OV.x + 330}" cy="${OV.y + 1290}" r="760" fill="url(#aardeOV)"/>`;
-  s += `<clipPath id="aardeClip"><circle cx="${OV.x + 330}" cy="${OV.y + 1290}" r="760"/></clipPath><g opacity=".5" clip-path="url(#aardeClip)"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-260 0" dur="90s" repeatCount="indefinite"/>`;
-  for (let i = 0; i < 14; i++) { const x = OV.x - 120 + i * 95, y = OV.y + 570 + (i % 3) * 16; s += `<ellipse cx="${x}" cy="${y}" rx="${50 + (i % 4) * 14}" ry="9" fill="#fff" opacity=".55"/>`; }
-  s += `</g></g>`;
-  // truss + zonnepanelen
-  const T0 = plus(NODE, DP, -400), T1 = plus(NODE, DP, 400);
-  for (const o of [-6, 6]) s += `<polyline points="${ptsStr([plus(T0, UP, o), plus(T1, UP, o)])}" stroke="#aab2c5" stroke-width="3"/>`;
-  for (let i = 0; i <= 40; i++) { const p = plus(T0, DP, i * 20); s += `<line x1="${f1(p[0])}" y1="${f1(p[1] - 6)}" x2="${f1(p[0] - 17.3)}" y2="${f1(p[1] + 16)}" stroke="#8a93a8" stroke-width="1"/>`; }
-  const paneel = (E, r) => {
-    const B = plus(E, DP, r * -10);
-    let p = "";
-    for (const z of [1, -1]) {
-      const q = [plus(B, AX, z * 34), plus(B, AX, z * 230), plus(plus(B, AX, z * 230), DP, r * 64), plus(plus(B, AX, z * 34), DP, r * 64)];
-      p += `<polygon points="${ptsStr(q)}" fill="url(#paneelG)" stroke="#c9a227" stroke-width="1.2"/>`;
-      for (let j = 1; j < 10; j++) { const a = [q[0][0] + (q[1][0] - q[0][0]) * j / 10, q[0][1] + (q[1][1] - q[0][1]) * j / 10], b = [q[3][0] + (q[2][0] - q[3][0]) * j / 10, q[3][1] + (q[2][1] - q[3][1]) * j / 10]; p += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#7d8fd6" stroke-width=".6" opacity=".7"/>`; }
-    }
-    return p + `<line x1="${f1(plus(B, AX, -34)[0])}" y1="${f1(B[1])}" x2="${f1(plus(B, AX, 34)[0])}" y2="${f1(B[1])}" stroke="#aab2c5" stroke-width="3"/>`;
-  };
-  s += paneel(T0, -1) + paneel(T1, 1);
-  const R0 = plus(NODE, DP, 230);
-  s += `<polygon points="${ptsStr([R0, plus(R0, AX, -120), plus(plus(R0, AX, -120), UP, -60), plus(R0, UP, -60)])}" fill="#eef1f6" stroke="#9aa3b8"/>`;
-  for (let j = 1; j < 6; j++) { const a = plus(R0, AX, -j * 20); s += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(a[0])}" y2="${f1(a[1] + 60)}" stroke="#b8c0d0"/>`; }
-  // modules + node
-  s += cilinder("nieuw", "#8a93c4", true);
-  s += cilinder("vice", TV.acc, false);
+    <radialGradient id="glansG" cx=".3" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="luikG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+    <radialGradient id="vAarde" cx=".4" cy=".05" r=".5"><stop offset="0" stop-color="#5fb0ff"/><stop offset=".4" stop-color="#1e6fd9"/><stop offset="1" stop-color="#0a2c6e"/></radialGradient>
+    <radialGradient id="vZon"><stop offset="0" stop-color="#fffbe8"/><stop offset=".25" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vNevel"><stop offset="0" stop-color="#e7dcff" stop-opacity=".7"/><stop offset="1" stop-color="#6b7fc9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="vAurora" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3bff9e" stop-opacity=".9"/><stop offset=".6" stop-color="#3bff9e" stop-opacity=".3"/><stop offset="1" stop-color="#b14bff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="vGlans" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="vPoster" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#ec4899"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>`;
+  s += ruimte() + truss();
+  // modules + tunnel (verticaal, tussen de twee modules) + lege plek voor een nieuw kanaal
   {
     const m = OVMOD.tunnel, P1 = plus(m.P0, m.as, m.L);
     s += `<polygon points="${ptsStr(romp(m))}" fill="url(#metaalG)" stroke="#6b7488" stroke-width="1"/>`;
-    for (let i = 0; i <= 6; i++) s += `<polyline points="${ptsStr(boog(plus(m.P0, m.as, m.L * i / 6), m, Math.PI * 0.05, Math.PI * 1.05, 10))}" fill="none" stroke="#8f98ad" stroke-width="${i % 3 === 0 ? 2.4 : 1}"/>`;
-    for (let i = 0; i < 4; i++) { const c = plus(plus(m.P0, m.as, 52 + i * 26), m.p2, m.R * 0.55); s += `<circle cx="${f1(c[0])}" cy="${f1(c[1] - 4)}" r="6" fill="#0b1022" stroke="#aab2c5" stroke-width="1.5"/><circle cx="${f1(c[0] - 1.5)}" cy="${f1(c[1] - 5.5)}" r="2" fill="#7cc4ff" opacity=".6"/>`; }
-    const lijnY = m.P0[1] + m.R * 0.15;
-    s += `<line x1="${f1(m.P0[0])}" y1="${f1(lijnY)}" x2="${f1(P1[0])}" y2="${f1(lijnY)}" stroke="#3bff6e" stroke-width="2" class="baan" opacity=".8"/>`;
-    s += `<text x="${f1(NODE[0])}" y="${f1(NODE[1] + m.R + 16)}" font-size="9" text-anchor="middle" fill="#aab2dd" font-family="system-ui" font-weight="800" letter-spacing="1">TUNNEL</text>`;
+    const y0 = RIJ.vice + MODR, y1 = RIJ.dieren - MODR;
+    for (let i = 0; i <= 6; i++) { const c = [TX, y0 + (y1 - y0) * i / 6]; s += `<polyline points="${ptsStr(boog(c, m, Math.PI * 0.05, Math.PI * 1.05, 10))}" fill="none" stroke="#8f98ad" stroke-width="${i % 3 === 0 ? 2.4 : 1}"/>`; }
+    for (let i = 0; i < 3; i++) { const c = [TX - 8, y0 + 22 + i * 26]; s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="6" fill="#0b1022" stroke="#aab2c5" stroke-width="1.5"/><circle cx="${f1(c[0] - 1.5)}" cy="${f1(c[1] - 1.5)}" r="2" fill="#7cc4ff" opacity=".6"/>`; }
+    s += `<line x1="${TX + 12}" y1="${y0}" x2="${TX + 12}" y2="${y1}" stroke="#3bff6e" stroke-width="2" class="baan" opacity=".8"/>`;
+    s += `<text x="${TX + 46}" y="${NODE[1] + 4}" font-size="10" fill="#aab2dd" font-family="system-ui" font-weight="800" letter-spacing="1">TUNNEL</text>`;
   }
+  s += cilinder("nieuw", "#8a93c4", true);
+  s += cilinder("vice", TV.acc, false);
   s += cilinder("dieren", TD.acc, false);
-  const an = plus(plus(OVMOD.vice.P0, AX, 40), UP, MODR + 2);
-  s += `<line x1="${f1(an[0])}" y1="${f1(an[1])}" x2="${f1(an[0])}" y2="${f1(an[1] - 60)}" stroke="#aab2c5" stroke-width="2"/><ellipse cx="${f1(an[0])}" cy="${f1(an[1] - 64)}" rx="14" ry="6" fill="#eef1f6" stroke="#8a93a8"/><circle cx="${f1(an[0])}" cy="${f1(an[1] - 70)}" r="2" fill="#ff3b5c" class="ster"/>`;
-  const label = (k, naam, kleur, aan) => {
-    const m = OVMOD[k], p = plus(plus(m.P0, m.as, m.L / 2), UP, m.R + (k === "nieuw" ? 20 : 26)), w = naam.length * 7.4 + (aan ? 46 : 30);
-    return `<g class="modlabel"><rect x="${f1(p[0] - w / 2)}" y="${f1(p[1] - 12)}" width="${f1(w)}" height="24" rx="12" fill="#0b1022" stroke="${kleur}" stroke-width="2"/>
-      <circle cx="${f1(p[0] - w / 2 + 14)}" cy="${f1(p[1])}" r="5" fill="${kleur}"/>
-      <text x="${f1(p[0] - w / 2 + 25)}" y="${f1(p[1] + 4.5)}" font-size="12.5" fill="#fff" font-family="system-ui" font-weight="800">${esc(naam)}</text>
-      ${aan ? `<circle cx="${f1(p[0] + w / 2 - 14)}" cy="${f1(p[1])}" r="4.5" fill="#3bff6e" class="ster"/>` : ""}</g>`;
+  const label = (x, y, naam, kleur, aan, klein) => {
+    const fs = klein ? 11 : 14, w = naam.length * fs * 0.6 + (aan ? 48 : 32), h = klein ? 22 : 28;
+    return `<g class="modlabel"><rect x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${h}" rx="${h / 2}" fill="#0b1022" stroke="${kleur}" stroke-width="2"/>
+      <circle cx="${f1(x - w / 2 + 15)}" cy="${f1(y)}" r="5" fill="${kleur}"/>
+      <text x="${f1(x - w / 2 + 27)}" y="${f1(y + fs * 0.36)}" font-size="${fs}" fill="#fff" font-family="system-ui" font-weight="800">${esc(naam)}</text>
+      ${aan ? `<circle cx="${f1(x + w / 2 - 15)}" cy="${f1(y)}" r="4.5" fill="#3bff6e" class="ster"/>` : ""}</g>`;
   };
-  s += label("vice", RAW?.kanaal?.naam || "5 Star Vice", TV.acc, actief.vice);
-  s += label("dieren", RAW?.dieren?.kanaal?.naam || "Animal Facts", TD.acc, actief.dieren);
-  s += label("nieuw", "+ nieuw kanaal", "#8a93c4", false);
-  s += `<text x="${OV.x + 24}" y="${OV.y + 34}" font-size="15" fill="#e8ebff" font-family="system-ui" font-weight="900" letter-spacing="1">CLIPPER STATION</text>
-    <text x="${OV.x + 24}" y="${OV.y + 52}" font-size="11" fill="#8a93c4" font-family="system-ui">Zoom in met twee vingers, sleep om rond te kijken</text>`;
+  const midden = MX0 + MODL / 2;
+  s += label(midden, RIJ.vice - MODR - 24, RAW?.kanaal?.naam || "5 Star Vice", TV.acc, actief.vice);
+  s += label(midden, RIJ.dieren + MODR + 26, RAW?.dieren?.kanaal?.naam || "Animal Facts", TD.acc, actief.dieren);
+  s += label(TX - 34 - 96 - 62, NODE[1], "+ nieuw kanaal", "#8a93c4", false, true);
   document.getElementById("laagStation").innerHTML = s;
 }
 
@@ -842,7 +1031,7 @@ function tekenModules() {
 }
 
 // ---- camera (zoals een kaart)
-const MINW = 150;
+const MINW = 120;
 Object.assign(CAM, { x: OV.x, y: OV.y, w: OV.w, h: OV.h, doel: null });
 function begrens(c) {
   c.w = Math.min(OV.w, Math.max(MINW, c.w)); c.h = c.w * OV.h / OV.w;
@@ -850,6 +1039,8 @@ function begrens(c) {
   return c;
 }
 const zoomNiveau = () => OV.w / CAM.w;
+// pixels per wereld-eenheid en de rand rond de viewBox (preserveAspectRatio meet)
+function kaartMaat(w, h) { const cw = kaartEl.clientWidth || 1, ch = kaartEl.clientHeight || 1, k = Math.min(cw / w, ch / h); return { k, ox: (cw - w * k) / 2, oy: (ch - h * k) / 2 }; }
 function vliegNaar(box) { CAM.doel = begrens({ ...box }); }
 function camStap() {
   if (CAM.doel) {
@@ -888,12 +1079,12 @@ kaartEl.addEventListener("pointermove", (e) => {
   if (knijp && wijzers.size >= 2) {
     const [a, b] = [...wijzers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y), nw = Math.min(OV.w, Math.max(MINW, knijp.w * knijp.d / d));
-    const schaal = nw / kaartEl.clientWidth, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = kaartEl.getBoundingClientRect();
-    Object.assign(CAM, begrens({ x: knijp.m.x - (mx - r.left) * schaal, y: knijp.m.y - (my - r.top) * schaal, w: nw, h: nw * OV.h / OV.w }));
+    const nh = nw * OV.h / OV.w, km = kaartMaat(nw, nh), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = kaartEl.getBoundingClientRect();
+    Object.assign(CAM, begrens({ x: knijp.m.x - (mx - r.left - km.ox) / km.k, y: knijp.m.y - (my - r.top - km.oy) / km.k, w: nw, h: nh }));
   } else if (sleep) {
     const dx = e.clientX - sleep.x, dy = e.clientY - sleep.y;
     if (Math.hypot(dx, dy) > 6) sleep.bewogen = true;
-    if (sleep.bewogen) { const s = CAM.w / kaartEl.clientWidth; Object.assign(CAM, begrens({ x: sleep.cx - dx * s, y: sleep.cy - dy * s, w: CAM.w, h: CAM.h })); }
+    if (sleep.bewogen) { const s = 1 / kaartMaat(CAM.w, CAM.h).k; Object.assign(CAM, begrens({ x: sleep.cx - dx * s, y: sleep.cy - dy * s, w: CAM.w, h: CAM.h })); }
   }
 });
 const loslaten = (e) => {
@@ -1043,7 +1234,7 @@ function toonAgent(id) {
   metKanaal(k, () => {
     A.kies = id;
     const [sx, sy] = STOEL(id), p = naarStation(k, [sx, sy - 25]);
-    vliegNaar({ x: p[0] - 150, y: p[1] - 94, w: 300, h: 187.5 });
+    vliegNaar({ x: p[0] - 110, y: p[1] - 165, w: 220, h: 330 });
   });
   document.getElementById("kamer").scrollIntoView({ behavior: "smooth", block: "center" });
 }
