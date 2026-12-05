@@ -1717,6 +1717,21 @@ function tekenCijfers(d) {
       <div class="grijs" style="font-size:12px;margin-top:4px">${esc(tijd(pts[0].t))} → ${esc(tijd(pts.at(-1).t))}</div></div>`;
   }
   const lijst = (vs, extra) => vs.length ? vs.map((v, i) => `<div class="vid"><span class="nr">${i + 1}</span><span><a href="https://youtube.com/shorts/${esc(v.id)}" target="_blank" rel="noopener">${esc(v.titel)}</a><small>👍 ${fmtN(v.likes)} · 💬 ${fmtN(v.reacties)} · ${esc(String(v.gepubliceerd || "").slice(0, 10).split("-").reverse().join("/"))}</small></span><span class="v">${fmtN(v.views)}<small>${extra(v)}</small></span></div>`).join("") : '<div class="leeg">Nog geen openbare video\'s.</div>';
+  // wat het systeem geleerd heeft uit je cijfers
+  const le = d.leren;
+  if (le) {
+    const DI = KANAAL === "dieren", NAMEN = { zee: "🌊 Zeedieren", vogel: "🐦 Vogels", insect: "🐞 Insecten", reptiel: "🦎 Reptielen", roofdier: "🦁 Roofdieren", huisdier: "🐶 Huis- en boerderijdieren", wild: "🦒 Wilde dieren" };
+    const rijen = Object.entries(le.groepen || {}).sort((a, b) => b[1].factor - a[1].factor);
+    h += `<h2>Wat werkt het best</h2><div class="kaart">`;
+    if ((le.n || 0) < 4 || !rijen.length) h += `<div class="leeg">Het systeem leert nog: ${le.n || 0} video's met cijfers, 4 nodig (alleen video's die minstens 1 dag online staan tellen).</div>`;
+    else {
+      h += rijen.slice(0, 6).map(([k, v]) => { const pct = Math.round((v.factor - 1) * 100), kl = v.factor >= 1.05 ? "var(--groen)" : v.factor <= 0.95 ? "#ff8a8a" : "var(--zacht)";
+        return `<div class="vid"><span class="nr">${v.factor >= 1.05 ? "▲" : v.factor <= 0.95 ? "▼" : "•"}</span><span>${esc(DI ? NAMEN[k] || k : k)}<small>${v.n} video('s) · gem. ${fmtN(v.gemViews)} views</small></span><span class="v" style="color:${kl}">${pct > 0 ? "+" : ""}${pct}%<small>${v.factor >= 1.05 ? "vaker" : v.factor <= 0.95 ? "minder" : "normaal"}</small></span></div>`; }).join("");
+      const sl = Object.entries(le.slots || {}).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].factor - a[1].factor)[0];
+      if (sl) h += `<div class="vid"><span class="nr">⏰</span><span>Beste tijdstip: ${esc(sl[0])}<small>gem. ${fmtN(sl[1].gemViews)} views</small></span><span class="v"></span></div>`;
+    }
+    h += `</div><div class="grijs" style="font-size:12px;margin:6px 2px 0">${DI ? "Diersoorten die beter scoren komen vaker, maar het systeem blijft ook andere proberen." : "Streamers die beter scoren krijgen voorrang, en de beste clip gaat naar het beste tijdstip."}</div>`;
+  }
   h += `<h2>Beste video's</h2><div class="kaart">${lijst(pub.slice().sort((a, b) => b.views - a.views).slice(0, 5), () => "views")}</div>`;
   const stijgers = pub.filter((v) => v.erbij > 0).sort((a, b) => b.erbij - a.erbij).slice(0, 5);
   if (stijgers.length) h += `<h2>Stijgers (laatste uren)</h2><div class="kaart">${lijst(stijgers, (v) => `+${fmtN(v.erbij)}`)}</div>`;
