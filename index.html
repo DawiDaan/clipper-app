@@ -170,7 +170,7 @@
 
   <section class="scherm aan" id="kantoor">
     <div class="kaartvak">
-      <svg class="kamer" id="kamer" viewBox="2000 0 640 960" role="img" aria-label="Ruimtestation met de agents">
+      <svg class="kamer" id="kamer" viewBox="2000 0 640 1300" role="img" aria-label="Ruimtestation met de agents">
         <defs><g id="m_vice"></g><g id="m_dieren"></g><g id="dyn_vice"></g><g id="dyn_dieren"></g><g id="top_vice"></g><g id="top_dieren"></g></defs>
         <g id="laagStation"></g>
       </svg>
@@ -222,11 +222,20 @@ const AGENTS_DIEREN = [
   { id: "d_planner",  naam: "Planner",      kleur: "#00e0ff", haar: "#2b1b10", huid: "#8d5524", rol: "Plant de Shorts in op 15:30, 18:30 en 21:30." },
   { id: "d_uploader", naam: "Uploader",     kleur: "#c792ff", haar: "#e6c27a", huid: "#f1c27d", rol: "Zet de Shorts ingepland op YouTube." },
 ];
+const AGENTS_ZACH = [
+  { id: "z_kiezer",     naam: "Onderwerpkiezer", kleur: "#ff6fa8", haar: "#2b1b10", huid: "#f1c27d", rol: "Kiest de volgende vraag uit je lijst (topics.txt)." },
+  { id: "z_animator",   naam: "Animator",        kleur: "#ff4d4d", haar: "#151515", huid: "#c68642", rol: "Rendert de 3D-scènes in het lichaam: keel, maag en darm." },
+  { id: "z_stem",       naam: "Stem",            kleur: "#ffd166", haar: "#7a4b1e", huid: "#ffdbac", rol: "Spreekt de Engelse voice-over in en legt het geluid eronder." },
+  { id: "z_controleur", naam: "Controleur",      kleur: "#3bff6e", haar: "#d9a441", huid: "#e0ac69", rol: "Bekijkt beelden, duur (±50 s) en geluid. Fout = niet posten." },
+  { id: "z_uploader",   naam: "Uploader",        kleur: "#00e0ff", haar: "#3a2414", huid: "#8d5524", rol: "Zet de Short meteen openbaar op 5 Star Vice (via Chrome)." },
+];
+const KANALEN = ["vice", "dieren", "zach"];
+const heeft = (k) => k === "vice" || !!(RAW && RAW[k]);
 const AG = {};
 const IDX = {};
 let KANAAL = (() => { try { return localStorage.getItem("kanaal") || "vice"; } catch { return "vice"; } })();
 function zetAgents() {
-  AGENTS.splice(0, AGENTS.length, ...(KANAAL === "dieren" ? AGENTS_DIEREN : AGENTS_VICE));
+  AGENTS.splice(0, AGENTS.length, ...lijstVan(KANAAL));
   for (const k of Object.keys(AG)) delete AG[k];
   for (const k of Object.keys(IDX)) delete IDX[k];
   AGENTS.forEach((a, i) => { AG[a.id] = a; IDX[a.id] = i; });
@@ -253,6 +262,8 @@ const OVERDRACHT = {
   "titelmaker>uploader": "titel + clip", "uploader>youtube": "Short", "chatlezer>scout": "chat mislukt",
   "kiezer>stem": "script", "stem>beelden": "stem", "beelden>monteur": "beelden", "monteur>d_planner": "Short",
   "d_planner>kiezer": "volgende", "d_planner>d_uploader": "planning", "kiezer>d_uploader": "klaar", "monteur>kiezer": "fout, volgende",
+  "z_kiezer>z_animator": "vraag + spec", "z_animator>z_stem": "video", "z_stem>z_controleur": "video + geluid", "z_controleur>z_uploader": "goedgekeurd",
+  "z_controleur>z_kiezer": "afgekeurd", "z_kiezer>z_uploader": "oude video", "z_animator>z_controleur": "video",
 };
 const label = (van, naar, streamer) => {
   const l = OVERDRACHT[`${van}>${naar}`] || "taak";
@@ -272,10 +283,10 @@ const nieuwState = () => ({
   koffie: {},            // id -> true als hij koffie haalt
   kies: null,
 });
-const STATE = { vice: nieuwState(), dieren: nieuwState() };
+const STATE = { vice: nieuwState(), dieren: nieuwState(), zach: nieuwState() };
 let A = STATE[KANAAL];
 let SEL = KANAAL;              // het gekozen kanaal (voor lijsten, brein, cijfers)
-function dataVan(k) { return RAW ? (k === "dieren" ? RAW.dieren : RAW) : D; }
+function dataVan(k) { return RAW ? (k === "vice" ? RAW : RAW[k]) : D; }
 function metKanaal(k, fn) {    // even in de context van een ander kanaal werken
   const oud = KANAAL, oudD = D;
   KANAAL = k; zetAgents(); A = STATE[k]; D = dataVan(k) || D;
@@ -313,7 +324,7 @@ function speelStap() {
     zet(); return klaarMet(1.6);
   }
   if (st.agent === EERSTE() && (!vorige || vorige === EERSTE() || vorige === "rust")) {      // de bron levert werk aan
-    zet(); vlieg("twitch", EERSTE(), KANAAL === "dieren" ? (st.dier ? `feit ${st.dier}` : "feiten") : st.streamer ? `stream ${st.streamer}` : "streams"); return klaarMet(1.8);
+    zet(); vlieg("twitch", EERSTE(), KANAAL === "zach" ? "vraag" : KANAAL === "dieren" ? (st.dier ? `feit ${st.dier}` : "feiten") : st.streamer ? `stream ${st.streamer}` : "streams"); return klaarMet(1.8);
   }
   if (!vorige || vorige === st.agent || !AG[vorige]) {
     if (st.agent === LAATSTE() && vorige === LAATSTE()) vlieg(LAATSTE(), "youtube", "Short");
@@ -375,10 +386,10 @@ function stopReplay() {
 
 // ------------------------------------------------------------------ ruimtestation (2 modules, camera schuift)
 const VBW = 480, VBH = 300;
-const MOD = { vice: 0, dieren: 560 };                 // x-begin van elke module in de wereld
+const MOD = { vice: 0, dieren: 560, zach: 1120 };                 // x-begin van elke module in de wereld
 const iso = (x, y, z = 0) => [x, y - z];               // zijaanzicht: z = hoogte boven het punt
 const f1 = (n) => (+n).toFixed(1);
-const lijstVan = (k) => (k === "dieren" ? AGENTS_DIEREN : AGENTS_VICE);
+const lijstVan = (k) => (k === "dieren" ? AGENTS_DIEREN : k === "zach" ? AGENTS_ZACH : AGENTS_VICE);
 function plekken(k) {          // werkplekken in zigzag: onder, boven, onder, ...
   const L = lijstVan(k), x0 = MOD[k], n = L.length;
   return L.map((a, i) => ({ id: a.id, X: x0 + 100 + i * (290 / (n - 1)), Y: i % 2 ? 112 : 198, boven: i % 2 === 1 }));
@@ -397,6 +408,7 @@ function loop(id, pad, pakje, klaar) {
 
 // ---- thema per kanaal
 function THEMA(k = KANAAL) {
+  if (k === "zach") return { acc: "#ff6fa8", acc2: "#ef4444", acc3: "#f97316", naam: "BIO LAB", holo: ["🫀", "🧠", "🫁", "🦷", "🦴", "👁️"], bron: "VRAGEN", bronKl: "#ff6fa8" };
   return k === "dieren"
     ? { acc: "#22c55e", acc2: "#facc15", acc3: "#14b8a6", naam: "WILD LIFE LAB", holo: ["🐘", "🦒", "🐙", "🦁", "🐬", "🦋", "🐢", "🦜"], bron: "FEITEN", bronKl: "#facc15" }
     : { acc: "#ec4899", acc2: "#8b5cf6", acc3: "#06b6d4", naam: "VICE CITY MODULE", holo: ["🌴"], bron: "TWITCH", bronKl: "#9146ff" };
@@ -498,7 +510,7 @@ function opBocht([a, b], u) {
 }
 
 // ---- grote ramen, elk met een eigen uitzicht (kamer-coördinaten)
-const RAMEN = { vice: ["aardeDag", "aardeNacht", "zonsopgang", "paneel"], dieren: ["maan", "melkweg", "module", "aurora"] };
+const RAMEN = { vice: ["aardeDag", "aardeNacht", "zonsopgang", "paneel"], dieren: ["maan", "melkweg", "module", "aurora"], zach: ["aurora", "aardeDag", "melkweg", "zonsopgang"] };
 function zaad(n) { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function sterretjes(R, cx, cy, r, n, kl = "#fff") {
   let s = "";
@@ -565,7 +577,7 @@ function uitzicht(soort, cx, cy, r, R) {
   return s;
 }
 function raam(k, i, cx, cy) {
-  const r = 21, id = `raam_${k}_${i}`, R = zaad((k === "vice" ? 11 : 97) + i * 131);
+  const r = 21, id = `raam_${k}_${i}`, R = zaad((k === "vice" ? 11 : k === "dieren" ? 97 : 53) + i * 131);
   let s = `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#5a6478"/><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#2b3242"/>`;
   s += `<g clip-path="url(#${id})">${uitzicht(RAMEN[k][i], cx, cy, r, R)}</g>`;
@@ -613,6 +625,16 @@ function versiering(k, x0, T) {
     s += `<g><rect x="${X(126)}" y="58" width="22" height="18" rx="1.5" fill="url(#vPoster)" stroke="#1b2033" stroke-width=".8"/><circle cx="${X(137)}" cy="68" r="4.5" fill="#ffd166"/>
       <path d="M${X(128)} 73 h18" stroke="#1b2033" stroke-width="2"/><path d="M${X(142)} 73 v-8 m0 0 q-3 -1 -4 1 m4 -1 q3 -1 4 1" stroke="#1b2033" stroke-width=".7" fill="none"/></g>`;
     s += `<text x="${X(362)}" y="236" font-size="9" text-anchor="middle" fill="${T.acc}" class="gloed" font-family="system-ui" font-weight="900" font-style="italic">★ 5 ★</text>`;
+  } else if (k === "zach") {
+    // anatomieposter, DNA-helix en preparaatpotjes
+    s += `<g><rect x="${X(124)}" y="56" width="26" height="22" rx="2" fill="#fff4f6" stroke="#7b8499" stroke-width=".7"/><text x="${X(137)}" y="71" font-size="13" text-anchor="middle">🫀</text>
+      <rect x="${X(124)}" y="56" width="26" height="3" fill="${T.acc}"/></g>`;
+    let dna = "";
+    for (let j = 0; j < 9; j++) { const y = 104 + j * 2.4, w = Math.sin(j * 0.8) * 7; dna += `<line x1="${X(206 - w)}" y1="${y}" x2="${X(206 + w)}" y2="${y}" stroke="${j % 2 ? T.acc : T.acc3}" stroke-width="1"/><circle cx="${X(206 - w)}" cy="${y}" r="1" fill="${T.acc}"/><circle cx="${X(206 + w)}" cy="${y}" r="1" fill="${T.acc3}"/>`; }
+    s += `<g><rect x="${X(194)}" y="100" width="24" height="26" rx="2" fill="#0b1022" stroke="${T.acc}" stroke-width=".7"/>${dna}</g>`;
+    for (const [x, e] of [[314, "🧠"], [338, "🫁"]]) s += `<g><rect x="${X(x)}" y="104" width="16" height="19" rx="2" fill="#ffe4ea" stroke="#c9ccd4" stroke-width=".6"/><text x="${X(x + 8)}" y="117" font-size="9" text-anchor="middle">${e}</text></g>`;
+    for (let j = 0; j < 4; j++) s += `<g><rect x="${X(320 + j * 9)}" y="226" width="7" height="12" rx="1.5" fill="#ffd0dc" opacity=".75" stroke="#7b8499" stroke-width=".5"/><rect x="${X(320 + j * 9)}" y="224" width="7" height="2.5" fill="${T.acc2}"/><circle cx="${X(323.5 + j * 9)}" cy="233" r="2" fill="${["#ff6fa8", "#ef4444", "#f97316", "#ffd166"][j]}" opacity=".8"/></g>`;
+    s += `<rect x="${X(70)}" y="274.5" width="400" height="1.4" rx=".7" fill="${T.acc}" class="gloed"/>`;
   } else {
     // groeikast met planten, dierenfoto's en potjes
     s += `<g><rect x="${X(124)}" y="56" width="26" height="22" rx="2" fill="#2b1f3f" stroke="#7b8499" stroke-width=".7"/><rect x="${X(126)}" y="58" width="22" height="2" fill="#ff4fd8" class="gloed"/>
@@ -652,7 +674,7 @@ function module(k, d, actief) {
   const luik = (cx, kl, tekst, tkl) => `<circle cx="${cx}" cy="160" r="30" fill="#7b8499"/><circle cx="${cx}" cy="160" r="26" fill="#c3c9d6" stroke="#8a93a8" stroke-width="2"/>
     <circle cx="${cx}" cy="160" r="20" fill="${kl}"/><circle cx="${cx}" cy="160" r="20" fill="url(#luikG)"/>
     <text x="${cx}" y="163" font-size="6.5" text-anchor="middle" fill="${tkl}" font-family="system-ui,sans-serif" font-weight="900">${tekst}</text>`;
-  s += luik(x0 + 34, T.bronKl, T.bron, k === "dieren" ? "#1b1b1b" : "#fff");
+  s += luik(x0 + 34, T.bronKl, T.bron, k === "vice" ? "#fff" : "#1b1b1b");
   s += luik(x0 + 446, "#ff0033", "YOUTUBE", "#fff") + `<polygon points="${x0 + 443},${148} ${x0 + 443},${155} ${x0 + 450},${151.5}" fill="#fff"/>`;
   // buizen tussen de werkplekken (met pijl in de werkrichting)
   for (const b of buizen(k)) {
@@ -674,6 +696,9 @@ function module(k, d, actief) {
   if (k === "vice") {
     s += `<g transform="translate(${x0 + 70} 236)"><rect x="-14" y="-10" width="28" height="20" rx="3" fill="#0b1022" stroke="${T.acc}" stroke-width="1"/>
       <text x="0" y="4" font-size="9" text-anchor="middle" fill="${T.acc}" font-weight="900" font-family="system-ui">VICE</text></g>`;
+  } else if (k === "zach") {
+    s += `<g transform="translate(${x0 + 70} 236)"><rect x="-16" y="-10" width="32" height="20" rx="3" fill="#0b1022" stroke="${T.acc}" stroke-width="1"/>
+      <path d="M-12 1 h6 l2 -6 l3 11 l3 -8 l2 3 h8" stroke="${T.acc}" stroke-width="1.4" fill="none" class="gloed"/></g>`;
   } else {
     s += `<g transform="translate(${x0 + 70} 236)"><rect x="-16" y="-12" width="32" height="24" rx="3" fill="#cdeccd" stroke="#7b8499" stroke-width="1.2"/>
       ${[0, 1, 2, 3].map((j) => `<path d="M${-10 + j * 7} 10 q-2 -8 2 -16" stroke="#16a34a" stroke-width="2.2" fill="none"/>`).join("")}
@@ -690,8 +715,8 @@ function tekenStatisch() {}
 function tekenDynamisch() {
   camStap();
   const z = zoomNiveau();
-  for (const k of ["vice", "dieren"]) {
-    if (k === "dieren" && !RAW?.dieren) continue;
+  for (const k of KANALEN) {
+    if (!heeft(k)) continue;
     metKanaal(k, () => { const r = dynVoor(); document.getElementById("dyn_" + k).innerHTML = r.lagen; document.getElementById("top_" + k).innerHTML = r.top; });
     const u = document.getElementById("useTop_" + k); if (u) u.setAttribute("opacity", z > 1.7 ? "1" : "0");
   }
@@ -808,17 +833,18 @@ function dynVoor() {
 }
 
 // ------------------------------------------------------------------ het station (enige weergave) + kaart-navigatie
-const OV = { x: 2000, y: 0, w: 640, h: 960 };
+const OV = { x: 2000, y: 0, w: 640, h: 1300 };
 const AX = [1, 0], UP = [0, -1], DP = [-0.866, 0.5], DIEP = [-0.42, 0.3];
 const plus = (p, d, s) => [p[0] + d[0] * s, p[1] + d[1] * s];
 const MODL = 470, SCHAAL = MODL / VBW, MODR = 242 * SCHAAL / 1.75;
-const MX0 = OV.x + (OV.w - MODL) / 2, RIJ = { vice: 262, dieren: 652 };
+const MX0 = OV.x + (OV.w - MODL) / 2, RIJ = { vice: 262, dieren: 652, zach: 1042 };
 const TX = MX0 + MODL * 0.72;                          // x van de verticale tunnel
 const NODE = [TX, (RIJ.vice + RIJ.dieren) / 2];
 const OVMOD = {
   vice: { P0: [MX0, RIJ.vice], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
   dieren: { P0: [MX0, RIJ.dieren], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
-  tunnel: { P0: [TX, RIJ.vice], as: [0, 1], L: RIJ.dieren - RIJ.vice, R: 34, p1: AX, p2: DIEP },
+  zach: { P0: [MX0, RIJ.zach], as: AX, L: MODL, R: MODR, p1: UP, p2: DIEP },
+  tunnel: { P0: [TX, RIJ.vice], as: [0, 1], L: RIJ.zach - RIJ.vice, R: 34, p1: AX, p2: DIEP },
   nieuw: { P0: [TX - 34, NODE[1]], as: [-1, 0], L: 96, R: 24, p1: UP, p2: DIEP },
 };
 function cirkel(c, m, th) { return [c[0] + m.R * (Math.cos(th) * m.p1[0] + Math.sin(th) * m.p2[0]), c[1] + m.R * (Math.cos(th) * m.p1[1] + Math.sin(th) * m.p2[1])]; }
@@ -953,11 +979,11 @@ function truss() {         // dwarsbalk met zonnepanelen boven de bovenste modul
   return s + paneel(OV.x + 6, cx - 70) + paneel(cx + 70, OV.x + OV.w - 6) + `<rect x="${cx - 22}" y="${y - 12}" width="44" height="24" rx="3" fill="url(#metaalG)" stroke="#6b7488"/>`;
 }
 function tekenStation() {
-  const actief = { vice: !!RAW?.actief, dieren: !!RAW?.dieren?.actief };
-  const sleutel = [actief.vice, actief.dieren, RAW?.kanaal?.naam, RAW?.dieren?.kanaal?.naam].join("|");
+  const actief = { vice: !!RAW?.actief, dieren: !!RAW?.dieren?.actief, zach: !!RAW?.zach?.actief };
+  const sleutel = [actief.vice, actief.dieren, actief.zach, RAW?.kanaal?.naam, RAW?.dieren?.kanaal?.naam, !!RAW?.zach].join("|");
   if (sleutel === stationSleutel) return;
   stationSleutel = sleutel;
-  const TV = THEMA("vice"), TD = THEMA("dieren");
+  const TV = THEMA("vice"), TD = THEMA("dieren"), TZ = THEMA("zach");
   let s = `<defs>
     <linearGradient id="metaalG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fa"/><stop offset=".5" stop-color="#cfd5e1"/><stop offset="1" stop-color="#8f98ad"/></linearGradient>
     <linearGradient id="metaalW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf4"/><stop offset="1" stop-color="#8f98ad"/></linearGradient>
@@ -994,7 +1020,9 @@ function tekenStation() {
     const m = OVMOD.tunnel, P1 = plus(m.P0, m.as, m.L);
     s += `<polygon points="${ptsStr(romp(m))}" fill="url(#metaalG)" stroke="#6b7488" stroke-width="1"/>`;
     const y0 = RIJ.vice + MODR, y1 = RIJ.dieren - MODR;
-    for (let i = 0; i <= 6; i++) { const c = [TX, y0 + (y1 - y0) * i / 6]; s += `<polyline points="${ptsStr(boog(c, m, Math.PI * 0.05, Math.PI * 1.05, 10))}" fill="none" stroke="#8f98ad" stroke-width="${i % 3 === 0 ? 2.4 : 1}"/>`; }
+    for (const [a, b] of [[y0, y1], [RIJ.dieren + MODR, RIJ.zach - MODR]])
+      for (let i = 0; i <= 6; i++) { const c = [TX, a + (b - a) * i / 6]; s += `<polyline points="${ptsStr(boog(c, m, Math.PI * 0.05, Math.PI * 1.05, 10))}" fill="none" stroke="#8f98ad" stroke-width="${i % 3 === 0 ? 2.4 : 1}"/>`; }
+    s += `<line x1="${TX + 12}" y1="${RIJ.dieren + MODR}" x2="${TX + 12}" y2="${RIJ.zach - MODR}" stroke="#ff6fa8" stroke-width="2" class="baan" opacity=".8"/>`;
     for (let i = 0; i < 3; i++) { const c = [TX - 8, y0 + 22 + i * 26]; s += `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="6" fill="#0b1022" stroke="#aab2c5" stroke-width="1.5"/><circle cx="${f1(c[0] - 1.5)}" cy="${f1(c[1] - 1.5)}" r="2" fill="#7cc4ff" opacity=".6"/>`; }
     s += `<line x1="${TX + 12}" y1="${y0}" x2="${TX + 12}" y2="${y1}" stroke="#3bff6e" stroke-width="2" class="baan" opacity=".8"/>`;
     s += `<text x="${TX + 46}" y="${NODE[1] + 4}" font-size="10" fill="#aab2dd" font-family="system-ui" font-weight="800" letter-spacing="1">TUNNEL</text>`;
@@ -1002,6 +1030,7 @@ function tekenStation() {
   s += cilinder("nieuw", "#8a93c4", true);
   s += cilinder("vice", TV.acc, false);
   s += cilinder("dieren", TD.acc, false);
+  s += cilinder("zach", TZ.acc, false);
   const label = (x, y, naam, kleur, aan, klein) => {
     const fs = klein ? 11 : 14, w = naam.length * fs * 0.6 + (aan ? 48 : 32), h = klein ? 22 : 28;
     return `<g class="modlabel"><rect x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${h}" rx="${h / 2}" fill="#0b1022" stroke="${kleur}" stroke-width="2"/>
@@ -1012,6 +1041,7 @@ function tekenStation() {
   const midden = MX0 + MODL / 2;
   s += label(midden, RIJ.vice - MODR - 24, RAW?.kanaal?.naam || "5 Star Vice", TV.acc, actief.vice);
   s += label(midden, RIJ.dieren + MODR + 26, RAW?.dieren?.kanaal?.naam || "Animal Facts", TD.acc, actief.dieren);
+  s += label(midden, RIJ.zach + MODR + 26, RAW?.zach?.kanaal?.naam || "Zach D Films", TZ.acc, actief.zach);
   s += label(TX - 34 - 96 - 62, NODE[1], "+ nieuw kanaal", "#8a93c4", false, true);
   document.getElementById("laagStation").innerHTML = s;
 }
@@ -1019,8 +1049,8 @@ function tekenStation() {
 // binnenkant van beide modules (bron voor het station)
 const moduleSleutel = {};
 function tekenModules() {
-  for (const k of ["vice", "dieren"]) {
-    if (k === "dieren" && !RAW?.dieren) continue;
+  for (const k of KANALEN) {
+    if (!heeft(k)) continue;
     metKanaal(k, () => {
       const sl = [D.vandaag.length, (D.slots || []).length, D.kanaal?.naam].join("|");
       if (moduleSleutel[k] === sl) return;
@@ -1113,8 +1143,8 @@ function binnenModule(k, p) {
   return p.x >= Q0[0] && p.x <= Q0[0] + VBW * SCHAAL && p.y >= Q0[1] - 30 && p.y <= Q0[1] + 242 * SCHAAL;
 }
 function tikOp(p) {
-  for (const k of ["vice", "dieren"]) {
-    if (k === "dieren" && !RAW?.dieren) continue;
+  for (const k of KANALEN) {
+    if (!heeft(k)) continue;
     if (!binnenModule(k, p)) continue;
     const z = zoomNiveau();
     if (z < 1.6) { if (k !== SEL) kiesKanaal(k, true); vliegNaar(omkader(k)); return; }
@@ -1135,11 +1165,11 @@ function tikOp(p) {
   const n = OVMOD.nieuw, h = romp(n);
   if (p.x > Math.min(...h.map((q) => q[0])) && p.x < Math.max(...h.map((q) => q[0])) && p.y > Math.min(...h.map((q) => q[1])) - 30 && p.y < Math.max(...h.map((q) => q[1])))
     document.getElementById("standTekst").innerHTML = "<b>+ Nieuw kanaal</b> · vraag Claude om een nieuw Shorts-systeem toe te voegen";
-  else for (const k of ["vice", "dieren"]) STATE[k].kies = null;
+  else for (const k of KANALEN) STATE[k].kies = null;
 }
 
 // rustmomenten: af en toe haalt iemand een drankje in de kombuis
-setInterval(() => { for (const k of ["vice", "dieren"]) if (k === "vice" || RAW?.dieren) metKanaal(k, koffiePauze); }, 8000);
+setInterval(() => { for (const k of KANALEN) if (heeft(k)) metKanaal(k, koffiePauze); }, 8000);
 function koffiePauze() {
   if (A.replay || document.hidden) return;
   const vrij = AGENTS.filter((a) => a.id !== A.toon?.agent && !A.lopers.some((l) => l.id === a.id) && !A.koffie[a.id]);
@@ -1217,6 +1247,10 @@ Object.assign(UITLEG, {
   kiezer: { geeft: ["stem", "script"] }, stem: { geeft: ["beelden", "stem + script"] }, beelden: { geeft: ["monteur", "beelden"] },
   monteur: { geeft: ["d_planner", "Short"] }, d_planner: { geeft: ["d_uploader", "planning"] }, d_uploader: { geeft: ["youtube", "Short"] },
 });
+Object.assign(UITLEG, {
+  z_kiezer: { geeft: ["z_animator", "vraag + spec"] }, z_animator: { geeft: ["z_stem", "video"] }, z_stem: { geeft: ["z_controleur", "video + geluid"] },
+  z_controleur: { geeft: ["z_uploader", "goedgekeurd"] }, z_uploader: { geeft: ["youtube", "Short"] },
+});
 const NAAM = (id) => AG[id]?.naam || ({ twitch: "Twitch", youtube: "YouTube" }[id]) || id;
 
 const KORT = {
@@ -1227,9 +1261,11 @@ const KORT = {
   uploader: "Zet de Shorts ingepland op YouTube",
   kiezer: "Kiest het volgende dierenfeit", stem: "Spreekt het script in met een AI-stem", beelden: "Zoekt dierenvideo's op Pixabay",
   monteur: "Monteert de Short: hook, ondertitels, zoom", d_planner: "Plant in op 15:30, 18:30, 21:30 of 23:30", d_uploader: "Zet de Shorts ingepland op YouTube",
+  z_kiezer: "Kiest de volgende vraag uit topics.txt", z_animator: "Rendert de 3D-scènes: keel, maag, darm", z_stem: "Engelse voice-over + geluid",
+  z_controleur: "Checkt beelden, ±50 s en geluid", z_uploader: "Zet de Short meteen openbaar op 5 Star Vice",
 };
 function toonAgent(id) {
-  const k = AGENTS_DIEREN.some((a) => a.id === id) ? "dieren" : "vice";
+  const k = AGENTS_DIEREN.some((a) => a.id === id) ? "dieren" : AGENTS_ZACH.some((a) => a.id === id) ? "zach" : "vice";
   if (!document.getElementById("kantoor").classList.contains("aan")) document.querySelectorAll(".tabs button")[0].click();
   metKanaal(k, () => {
     A.kies = id;
@@ -1292,7 +1328,8 @@ const GROEPEN = {
   systeem:   { naam: "Systeem",   kleur: "#2dd4bf" },
 };
 const ICOON = { scout: "🔭", chatlezer: "💬", piekjager: "📈", knipper: "✂️", ondertitelaar: "📝", regisseur: "🎬", titelmaker: "✍️", planner: "📅", uploader: "🚀",
-  kiezer: "📚", stem: "🎙️", beelden: "🎞️", monteur: "🎬", d_planner: "📅", d_uploader: "🚀" };
+  kiezer: "📚", stem: "🎙️", beelden: "🎞️", monteur: "🎬", d_planner: "📅", d_uploader: "🚀",
+  z_kiezer: "🧠", z_animator: "🧊", z_stem: "🎙️", z_controleur: "🔍", z_uploader: "🚀" };
 const uit = new Set();
 let N = [], E = [], gekozen = null, warm = 1;
 let LAY = { h: 800 };
@@ -1300,14 +1337,43 @@ let LAY = { h: 800 };
 function bouwNet(d) {
   const nodes = [];
   const add = (n) => nodes.push(n);
-  const DI = KANAAL === "dieren";
+  const DI = KANAAL === "dieren", ZA = KANAAL === "zach";
+  if (ZA) {
+    add({ id: "kern", groep: "kern", naam: "Bio Lab", info: "Een geplande Claude-taak: 2x per dag (10:05 en 20:05) een 3D-video in het lichaam, ±50 s, Engels, meteen openbaar op 5 Star Vice." });
+    add({ id: "twitch", groep: "kern", naam: "Vragenlijst", info: `topics.txt: ${d.totaal.feitenOver} van ${d.totaal.feiten} vragen nog niet gemaakt. Is de lijst op, dan bedenkt de taak zelf nieuwe.` });
+  } else {
   add({ id: "kern", groep: "kern", naam: DI ? "Dierenbrein" : "Clipper", info: DI ? "Maakt elke dag 4 Engelse dierenfacts-Shorts (runs om 10:05 en 20:05) en plant ze in." : "Het brein: draait 2x per dag, vindt de beste Twitch-momenten en maakt er Shorts van." });
   add({ id: "twitch", groep: "kern", naam: DI ? "Feitenbank" : "Twitch", info: DI ? `${d.totaal.feiten || 0} gecontroleerde dierenfeiten, ${d.totaal.feitenOver ?? "?"} nog niet gebruikt.` : "Hier komen de streams binnen: VODs via yt-dlp, chat via TwitchDownloader." });
+  }
   AGENTS.forEach((a) => add({ id: "ag:" + a.id, groep: "agents", naam: a.naam, info: a.rol, ag: a.id }));
-  add({ id: "kanaal", groep: "kanaal", naam: d.kanaal?.naam || "5 Star Vice", info: `Je YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.` });
+  add({ id: "kanaal", groep: "kanaal", naam: ZA ? "5 Star Vice" : d.kanaal?.naam || "5 Star Vice", info: ZA ? `Zach D Films-video's gaan openbaar naar 5 Star Vice. ${d.totaal.geupload} gepost.` : `Je YouTube-kanaal. ${d.totaal.geupload} Shorts geüpload door de clipper.` });
   for (const s of d.streamers) add({ id: "st:" + s.login, groep: "streamers", naam: s.naam, info: s.info || `twitch.tv/${s.login} · ${s.cam ? "webcam ingesteld (layout A: split)" : "geen webcam (layout B: zoom)"}` });
   const sat = (groep, lijst) => lijst.forEach(([naam, info, ag], k) => add({ id: groep.slice(0, 2) + ":" + k, groep, naam, info, bij: ag }));
-  if (!DI) {
+  if (ZA) {
+  sat("regels", [
+    ["Altijd Engels", "Vraag, ondertitels, voice-over, titel en beschrijving.", "z_kiezer"],
+    ["Nooit 2x hetzelfde", "Een vraag die al in log.txt staat wordt overgeslagen.", "z_kiezer"],
+    ["Echte feiten", "9 ondertitels, allemaal nagekeken.", "z_animator"],
+    ["±50 seconden", "Vraag 3 s, 9 cuts, antwoord in de laatste 4 s.", "z_controleur"],
+    ["Geen geluid = niet posten", "Kapot, leeg of stil: er wordt niets gepubliceerd.", "z_controleur"],
+    ["Meteen openbaar", "Niet voor kinderen, AI-label aan.", "z_uploader"],
+  ]);
+  sat("formats", [
+    ["Keel", "Een knijpgolf duwt het object naar beneden.", "z_animator"],
+    ["Maag", "Zuur en bubbels rond het object.", "z_animator"],
+    ["Darm", "Het object schijnt door de darmwand.", "z_animator"],
+    ["Voice-over", "Christopher (Engels) leest elke ondertitel voor.", "z_stem"],
+    ["Geluidsbed", "Hartslag, bubbels, whoosh en boem bij elke cut.", "z_stem"],
+  ]);
+  sat("systeem", [
+    ["Geplande taak", "Claude-app, elke dag om 10:05 en 20:05.", "kern"],
+    ["Logboek", "C:\\5StarVice\\zach-d-films\\log.txt.", "kern"],
+    ["HyperFrames + three.js", "Rendert de 3D-scènes in code, gratis.", "z_animator"],
+    ["edge-tts", "Gratis Engelse AI-stem van Microsoft.", "z_stem"],
+    ["ffmpeg", "Geluid mixen en comprimeren (< 10 MB).", "z_controleur"],
+    ["Chrome", "Uploadt via YouTube Studio (built-in browser kan geen bestanden).", "z_uploader"],
+  ]);
+  } else if (!DI) {
   sat("regels", [
     ["Stream ≤ 24 u", "Alleen streams die minder dan 24 u geleden eindigden.", "scout"],
     ["Chatpiek ≥ 3,5x", "Score per 15 s t.o.v. de vorige 5 min, minstens 30 berichten.", "piekjager"],
@@ -1532,8 +1598,8 @@ function tekenBrein() {
   kg.addColorStop(0, "#ffd1ec"); kg.addColorStop(0.5, "#ff3fa4"); kg.addColorStop(1, "#7a2cff");
   ctx.shadowColor = "#ff3fa4"; ctx.shadowBlur = 30; ctx.fillStyle = kg;
   ctx.beginPath(); ctx.arc(k.x, k.y, k.r + Math.sin(t * 2) * 1.2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.font = "24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(KANAAL === "dieren" ? "🐾" : "🧠", k.x, k.y + 1);
-  ctx.font = "800 11px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText(KANAAL === "dieren" ? "DIERENBREIN" : "CLIPPER BREIN", k.x, k.y + k.r + 14);
+  ctx.font = "24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(KANAAL === "dieren" ? "🐾" : KANAAL === "zach" ? "🫀" : "🧠", k.x, k.y + 1);
+  ctx.font = "800 11px system-ui, sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText(KANAAL === "dieren" ? "DIERENBREIN" : KANAAL === "zach" ? "BIO LAB" : "CLIPPER BREIN", k.x, k.y + k.r + 14);
   ctx.globalAlpha = 1;
 
   // streamers
@@ -1544,7 +1610,7 @@ function tekenBrein() {
   const bk = D?.kanaal?.bronKleur || "#9146ff";
   ctx.shadowColor = bk; ctx.shadowBlur = 18; ctx.fillStyle = bk;
   rrect(tw.x - 34, tw.y - 13, 68, 26, 8); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.font = "800 12px system-ui, sans-serif"; ctx.fillStyle = KANAAL === "dieren" ? "#0a0f24" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(D?.kanaal?.bron || "TWITCH", tw.x, tw.y + 0.5);
+  ctx.font = "800 12px system-ui, sans-serif"; ctx.fillStyle = KANAAL === "vice" ? "#fff" : "#0a0f24"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(D?.kanaal?.bron || "TWITCH", tw.x, tw.y + 0.5);
   ctx.globalAlpha = 1;
 
   // agents als kaarten
@@ -1647,13 +1713,13 @@ const tijd = (ms) => { const d = new Date(ms), v = new Date(); const t = d.toLoc
 function tekenLijsten(d) {
   const ingepland = d.vandaag.filter((w) => w.youtube).length;
   document.getElementById("cijfers").innerHTML =
-    `<div class="cijfer"><b>${d.vandaag.length}/${(d.slots || []).length || 3}</b><span>${KANAAL === "dieren" ? "video's" : "clips"} vandaag</span></div>` +
+    `<div class="cijfer"><b>${d.vandaag.length}/${(d.slots || []).length || 3}</b><span>${KANAAL === "vice" ? "clips" : "video's"} vandaag</span></div>` +
     `<div class="cijfer"><b>${ingepland}</b><span>op YouTube</span></div>` +
     `<div class="cijfer"><b>${d.volgendeRun ? d.volgendeRun.tijd : "-"}</b><span>volgende run${d.volgendeRun?.dag === "morgen" ? " (morgen)" : ""}</span></div>`;
   document.getElementById("komend").innerHTML = d.komend.length ? d.komend.map((w) =>
     `<div class="rij"><span class="t">${esc(w.tijd.slice(5, 10).split("-").reverse().join("/"))}<br>${esc(w.tijd.slice(11))}</span>
      <span class="x">${w.youtube ? `<a href="${esc(w.youtube)}" target="_blank" rel="noopener">${esc(w.titel)}</a>` : esc(w.titel)}
-     <br><span style="color:var(--zacht);font-size:12px">${w.youtube ? "ingepland" : "wacht op upload"} · score ${esc(w.score)}</span></span></div>`).join("")
+     <br><span style="color:var(--zacht);font-size:12px">${KANAAL === "zach" ? (w.youtube ? "openbaar gepost" : "niet gepubliceerd") : (w.youtube ? "ingepland" : "wacht op upload") + " · score " + esc(w.score)}</span></span></div>`).join("")
     : '<div class="leeg">Nog niets ingepland. De volgende run vult dit aan.</div>';
   const feed = d.activiteit.length
     ? d.activiteit.slice(0, 18).map((r) => { const a = AG[r.agent];
@@ -1682,6 +1748,7 @@ function tekenProblemen(d) {
 function tekenCijfers(d) {
   const st = d.stats, el = document.getElementById("cijferInhoud");
   const login = KANAAL === "dieren" ? "inloggen-dieren.bat" : "inloggen-yt.bat";
+  if (KANAAL === "zach") { el.innerHTML = `<div class="kaart"><div class="leeg">De Zach D Films-video's staan op <b>5 Star Vice</b>. Kies bovenaan 5 Star Vice om de cijfers te zien.<br>${d.totaal.geupload} video('s) gepost · ${d.totaal.feitenOver} vraag/vragen in de rij.</div></div>`; return; }
   if (!st || !st.kanaal) { el.innerHTML = `<div class="kaart"><div class="leeg">Nog geen cijfers.${st?.fout ? " " + esc(st.fout) + "." : ""}<br>Dubbelklik 1x <b>${login}</b> in C:\\Clipper zodat je pc je cijfers mag lezen. Daarna verschijnen ze hier binnen een paar minuten.</div></div>`; return; }
   const k = st.kanaal, g = st.geschiedenis || [];
   const ref = g.filter((x) => Date.now() - x.t >= 20 * 3600e3).at(-1) || g[0];
@@ -1761,17 +1828,17 @@ async function haal() {
   try {
     const r = await fetch(ONLINE ? "data.json?t=" + Date.now() : "/api/data", { cache: "no-store" });
     RAW = await r.json();
-    for (const x of [RAW, RAW.dieren].filter(Boolean)) {
+    for (const x of [RAW, RAW.dieren, RAW.zach].filter(Boolean)) {
       if (ONLINE) {                   // app op GitHub: stand kan oud zijn als de pc uit staat
         x.oud = Date.now() - x.nu;
         if (x.oud > 20 * 60 * 1000) x.actief = false;
       }
     }
-    if (SEL === "dieren" && !RAW.dieren) kiesKanaal("vice", true);
+    if (!heeft(SEL)) kiesKanaal("vice", true);
     D = dataVan(SEL);
     tekenKanalen();
     tekenModules(); tekenStation();
-    for (const k of ["vice", "dieren"]) if (k === "vice" || RAW.dieren) metKanaal(k, () => verwerk(D));
+    for (const k of KANALEN) if (heeft(k)) metKanaal(k, () => verwerk(D));
     tekenStand(D); tekenTegels(D); tekenLijsten(D); tekenOverdrachten(D);
     tekenVolgende(D); tekenProblemen(D); tekenCijfers(D);
     const had = N.length; bouwNet(D); if (!had) warm = 1;
@@ -1782,16 +1849,16 @@ async function haal() {
   }
 }
 function tekenKanalen() {
-  const k = [["vice", RAW?.kanaal?.naam || "5 Star Vice", "🎮"], ["dieren", RAW?.dieren?.kanaal?.naam || "Animal Facts", "🐾"]];
+  const k = [["vice", RAW?.kanaal?.naam || "5 Star Vice", "🎮"], ["dieren", RAW?.dieren?.kanaal?.naam || "Animal Facts", "🐾"], ["zach", RAW?.zach?.kanaal?.naam || "Zach D Films", "🫀"]].filter(([id]) => heeft(id));
   document.getElementById("kanalen").innerHTML = k.map(([id, naam, ic]) => {
-    const dd = id === "dieren" ? RAW?.dieren : RAW;
+    const dd = dataVan(id);
     return `<button class="kanaal-knop ${SEL === id ? "aan" : ""}" onclick="kiesKanaal('${id}')">${ic} ${esc(naam)}${dd?.actief ? ' <i class="live-stip"></i>' : ""}${(dd?.problemen || []).some((p) => p.ernst === "rood") ? " ⛔" : ""}</button>`;
   }).join("");
   const sc = document.querySelector('.chip[data-g="streamers"]');
-  if (sc) sc.lastChild.textContent = KANAAL === "dieren" ? "Feiten" : "Streamers";
+  if (sc) sc.lastChild.textContent = KANAAL === "dieren" ? "Feiten" : KANAAL === "zach" ? "Vragen" : "Streamers";
 }
 function kiesKanaal(id, stil = false) {
-  if (id === "dieren" && !RAW?.dieren) return;
+  if (!heeft(id)) return;
   const nieuw = id !== SEL;
   SEL = id; KANAAL = id; try { localStorage.setItem("kanaal", id); } catch {}
   zetAgents(); A = STATE[id];
