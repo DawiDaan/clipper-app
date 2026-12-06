@@ -1,8 +1,8 @@
 # Videomaker – verhaalvideo's (zoals "100 dagen zombie-apocalyps")
 
-Alles gratis, geen API-sleutels:
+Alles gratis:
 - **Verhaal:** Claude (je abonnement) → `verhaal_prompt.md`
-- **Beelden:** Pollinations (gratis online) of je eigen GPU (Forge/A1111)
+- **Beelden:** Cloudflare Workers AI (gratis dagtegoed, ±150 beelden/dag) of je eigen GPU (Forge/A1111)
 - **Stem:** edge-tts (gratis Microsoft-stemmen)
 - **Montage + ondertitels:** ffmpeg
 
@@ -10,6 +10,12 @@ Alles gratis, geen API-sleutels:
 1. `winget install Python.Python.3.12`
 2. `winget install ffmpeg`
 3. Nieuw terminalvenster, in deze map: `pip install -r requirements.txt`
+
+## Cloudflare instellen (eenmalig, gratis, geen creditcard)
+1. Maak account op dash.cloudflare.com.
+2. Account ID: staat rechts op de overzichtspagina (of in de adresbalk na `dash.cloudflare.com/`).
+3. Token: profiel-icoon → **API Tokens** → **Create Token** → sjabloon **Workers AI** → Create → kopieer.
+4. Kopieer `sleutels.json.voorbeeld` naar `sleutels.json` en vul `cloudflare_account_id` en `cloudflare_token` in.
 
 ## Video maken
 1. Maak map `projecten/<naam>/` en zet daar een `story.json` in (zie `verhaal_prompt.md`).
@@ -27,5 +33,5 @@ Alles gratis, geen API-sleutels:
 - Test zonder internet: `--test`.
 
 ## Tijd
-- ±120 beelden via Pollinations: ±15–30 min (gratis = traag).
+- ±120 beelden via Cloudflare: ±5–10 min. Gratis tegoed is per dag: 1 lange video per dag.
 - Montage: paar minuten.

@@ -1,6 +1,6 @@
 """Maakt een geanimeerde verhaalvideo van een story.json, alleen met gratis diensten.
 
-- Beelden: Pollinations (gratis, geen sleutel) of je eigen lokale Stable Diffusion (Forge/A1111).
+- Beelden: Cloudflare Workers AI (gratis dagtegoed), Pollinations (met sleutel) of lokale Forge/A1111.
 - Stem:    edge-tts (gratis Microsoft-stemmen, geen sleutel), met timing per woord.
 - Montage: ffmpeg (zoom, ondertitels met gele kernwoorden, optionele muziek).
 
@@ -53,20 +53,48 @@ def beeld_prompt(story, scene):
     return ". ".join(d for d in delen if d)
 
 
-def beeld_pollinations(prompt, seed, w, h, pad):
-    import requests
-    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
-           f"?width={w}&height={h}&seed={seed}&nologo=true&model=flux")
+def sleutels():
+    pad = Path(__file__).with_name("sleutels.json")
+    return json.loads(pad.read_text(encoding="utf-8")) if pad.exists() else {}
+
+
+def opnieuw(functie, *a):
     for poging in range(5):
         try:
-            r = requests.get(url, timeout=180)
-            if r.ok and r.headers.get("content-type", "").startswith("image"):
-                pad.write_bytes(r.content)
+            if functie(*a):
                 return True
-            print(f"    poging {poging + 1}: status {r.status_code}")
         except Exception as e:  # netwerkfout: opnieuw proberen
             print(f"    poging {poging + 1}: {e}")
         time.sleep(10 * (poging + 1))
+    return False
+
+
+def beeld_cloudflare(prompt, seed, pad, s):
+    import requests
+    url = (f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}"
+           "/ai/run/@cf/black-forest-labs/flux-1-schnell")
+    r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
+                      json={"prompt": prompt[:2000], "steps": 6, "seed": seed})
+    if not r.ok:
+        print(f"    status {r.status_code}: {r.text[:200]}")
+        if r.status_code in (401, 403):
+            sys.exit("Cloudflare-sleutel klopt niet. Controleer sleutels.json.")
+        return False
+    pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
+    return True
+
+
+def beeld_pollinations(prompt, seed, w, h, pad, s):
+    import requests
+    url = ("https://gen.pollinations.ai/image/" + urllib.parse.quote(prompt) +
+           f"?width={w}&height={h}&seed={seed}&nologo=true&model=flux")
+    r = requests.get(url, timeout=180, headers={"Authorization": f"Bearer {s['pollinations_key']}"})
+    if r.ok and r.headers.get("content-type", "").startswith("image"):
+        pad.write_bytes(r.content)
+        return True
+    print(f"    status {r.status_code}: {r.text[:200]}")
+    if r.status_code == 402:
+        sys.exit("Pollinations-tegoed op. Gebruik Cloudflare (zie README).")
     return False
 
 
@@ -106,10 +134,11 @@ def maak_beelden(story, map_, args, w, h):
                 ok = beeld_test(i, w, h, pad)
             elif args.beelden == "lokaal":
                 pad = pad.with_suffix(".png")
-                ok = beeld_lokaal(prompt, seed, w, h, pad, args.sd_url)
+                ok = opnieuw(beeld_lokaal, prompt, seed, w, h, pad, args.sd_url)
+            elif args.beelden == "cloudflare":
+                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels)
             else:
-                ok = beeld_pollinations(prompt, seed, w, h, pad)
-                time.sleep(3)  # gratis dienst: niet te snel achter elkaar
+                ok = opnieuw(beeld_pollinations, prompt, seed, w, h, pad, args.sleutels)
             if not ok:
                 if vorige is None:
                     sys.exit("Eerste beeld mislukt. Probeer later opnieuw; klaar werk blijft bewaard.")
@@ -285,13 +314,21 @@ def main():
     p = argparse.ArgumentParser(description="Maak een verhaalvideo van story.json")
     p.add_argument("map", help="projectmap met story.json")
     p.add_argument("--staand", action="store_true", help="9:16 (Shorts/TikTok) i.p.v. 16:9")
-    p.add_argument("--beelden", choices=["pollinations", "lokaal"], default="pollinations")
+    p.add_argument("--beelden", choices=["auto", "cloudflare", "pollinations", "lokaal"], default="auto")
     p.add_argument("--sd-url", default="http://127.0.0.1:7860", help="adres van Forge/A1111")
     p.add_argument("--test", action="store_true", help="zonder internet: nep-beelden en stilte")
     args = p.parse_args()
 
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg ontbreekt. Installeer met: winget install ffmpeg")
+    args.sleutels = sleutels()
+    if args.beelden == "auto" and not args.test:
+        if args.sleutels.get("cloudflare_token") and args.sleutels.get("cloudflare_account_id"):
+            args.beelden = "cloudflare"
+        elif args.sleutels.get("pollinations_key"):
+            args.beelden = "pollinations"
+        else:
+            sys.exit("Geen beelddienst ingesteld. Vul sleutels.json in (zie README, stap Cloudflare).")
     map_ = Path(args.map)
     story = json.loads((map_ / "story.json").read_text(encoding="utf-8"))
     w, h = (1080, 1920) if args.staand else (1920, 1080)
