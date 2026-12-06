@@ -83,13 +83,15 @@ def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
         if not p:
             continue
         r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
-                          json={"prompt": p[:2000], "steps": 6})
+                          json={"prompt": p[:2000], "steps": 4})
         if r.ok:
             pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
             return True
         print(f"    status {r.status_code}: {r.text[:160]}")
         if r.status_code in (401, 403):
             sys.exit("Cloudflare-sleutel klopt niet. Controleer sleutels.json.")
+        if r.status_code == 429 and "daily" in r.text:
+            sys.exit("Gratis dagtegoed op. Draai na 01:00 hetzelfde commando opnieuw; klaar werk blijft bewaard.")
         if r.status_code != 400:
             return False  # tijdelijk probleem: opnieuw proberen
         print("    geweigerd door filter, probeer eenvoudiger prompt")
