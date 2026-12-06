@@ -74,11 +74,13 @@ def beeld_cloudflare(prompt, seed, pad, s):
     url = (f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}"
            "/ai/run/@cf/black-forest-labs/flux-1-schnell")
     r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
-                      json={"prompt": prompt[:2000], "steps": 6, "seed": seed})
+                      json={"prompt": prompt[:2000], "steps": 6})
     if not r.ok:
         print(f"    status {r.status_code}: {r.text[:200]}")
         if r.status_code in (401, 403):
             sys.exit("Cloudflare-sleutel klopt niet. Controleer sleutels.json.")
+        if r.status_code == 400:
+            sys.exit("Cloudflare weigert de aanvraag (zie melding hierboven). Stuur deze melding door.")
         return False
     pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
     return True
