@@ -1,0 +1,20 @@
+{
+  "titel": "First 100 Days Zombie Island",
+  "stijl": "simple 2D cartoon illustration, stick figure characters with big round white heads and thin black line bodies, detailed hand-drawn backgrounds, warm muted colors, clean black outlines, flat shading, webcomic style",
+  "personages": {
+    "Mo": "stick figure with round white head and orange beanie",
+    "Rik": "stick figure with round white head and purple bandana",
+    "Sam": "stick figure with round white head and yellow hard hat"
+  },
+  "stem": "en-US-AndrewNeural",
+  "tempo": "+5%",
+  "seed": 4242,
+  "scenes": [
+    {"tekst": "You survived the first *100 days* of the zombie apocalypse on a small island.", "beeld": "wide aerial view of a small tropical island with a wooden fort on the beach, Mo, Rik and Sam standing in front of the gate"},
+    {"tekst": "Together with *Rik* and *Sam*, you built a fort from driftwood.", "beeld": "Mo, Rik and Sam hammering driftwood planks into a wall on a sandy beach"},
+    {"tekst": "But one morning Rik spots *something* on the horizon.", "beeld": "Rik on a wooden lookout tower holding binoculars, looking at the sea at sunrise"},
+    {"tekst": "A boat full of *zombies* is drifting toward your beach.", "beeld": "an old fishing boat crowded with green cartoon zombies drifting toward a sandy beach, seen from the lookout tower"},
+    {"tekst": "You have one hour to *protect the gate*.", "beeld": "Mo, Rik and Sam running toward the wooden gate of the fort carrying planks and tools, worried faces"},
+    {"tekst": "Sam grabs every *rope* and *barrel* you have.", "beeld": "Sam rolling barrels and carrying coils of rope inside a cluttered storage hut"}
+  ]
+}
