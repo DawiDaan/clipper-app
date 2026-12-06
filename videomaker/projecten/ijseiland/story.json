@@ -1,0 +1,526 @@
+{
+ "titel": "100 Days Surviving on a Frozen Island",
+ "stijl": "simple 2D cartoon illustration, stick figure characters with big round white heads and thin black line bodies, detailed hand-drawn backgrounds, cold winter colors with warm lights, clean black outlines, flat shading, webcomic style, wide shot",
+ "personages": {
+  "Jay": "stick figure with round white head and red winter beanie",
+  "Nora": "stick figure with round white head and blue winter beanie and long brown hair",
+  "Otto": "stick figure with round white head and green winter beanie"
+ },
+ "stem": "en-US-AndrewNeural",
+ "tempo": "+5%",
+ "seed": 777,
+ "scenes": [
+  {
+   "tekst": "You have *100 days* to survive on a *frozen island* in the Arctic.",
+   "beeld": "wide aerial view of a small snowy island surrounded by icy sea and floating ice, a wrecked cargo ship stuck in the ice near the shore"
+  },
+  {
+   "tekst": "Your ship got *stuck in the ice*, and the crew left without you.",
+   "beeld": "a large rusty cargo ship frozen in sea ice, tiny lifeboats rowing away into the fog"
+  },
+  {
+   "tekst": "Only *Nora* and *Otto* stayed behind with you.",
+   "beeld": "Jay, Nora and Otto standing on the frozen deck of the ship, looking at the snowy island, worried faces"
+  },
+  {
+   "tekst": "On *day one*, the temperature drops to *minus thirty*.",
+   "beeld": "close up of a frosty thermometer showing minus thirty degrees, snow blowing"
+  },
+  {
+   "tekst": "You need *shelter* before the first night falls.",
+   "beeld": "Jay, Nora and Otto walking across the ice toward the snowy island carrying backpacks"
+  },
+  {
+   "tekst": "On the beach you find an *old wooden cabin*.",
+   "beeld": "a small abandoned wooden cabin half buried in snow on a rocky beach"
+  },
+  {
+   "tekst": "The roof has a *hole*, and the door is *broken*.",
+   "beeld": "inside a dark cold cabin with a hole in the roof, snow falling inside, broken door hanging"
+  },
+  {
+   "tekst": "Otto finds *planks* and *nails* in the ship's storage room.",
+   "beeld": "Otto inside a ship storage room holding wooden planks and a box of nails, shelves with supplies"
+  },
+  {
+   "tekst": "You fix the roof while Nora *seals the windows*.",
+   "beeld": "Jay on the cabin roof hammering planks, Nora below stuffing cloth into window frames"
+  },
+  {
+   "tekst": "By sunset, the cabin is *closed off* from the wind.",
+   "beeld": "the repaired wooden cabin at sunset with orange sky, snow around it, warm light inside"
+  },
+  {
+   "tekst": "But there is *no fire*, and you are *freezing*.",
+   "beeld": "Jay, Nora and Otto huddled together under blankets inside the dark cabin, shivering, breath visible"
+  },
+  {
+   "tekst": "Nora remembers the ship has an *old iron stove*.",
+   "beeld": "Nora pointing at a rusty iron wood stove inside the ship's galley"
+  },
+  {
+   "tekst": "It takes all three of you to *drag it* across the ice.",
+   "beeld": "Jay, Nora and Otto pulling a heavy iron stove on a wooden sled across the ice, ropes tight"
+  },
+  {
+   "tekst": "That night, you light your *first fire*.",
+   "beeld": "Jay, Nora and Otto sitting around a glowing iron stove inside the cabin, warm orange light, smiling"
+  },
+  {
+   "tekst": "On *day three*, you check your *food supplies*.",
+   "beeld": "a table inside the cabin with a few cans, a bag of rice and crackers, Otto counting them"
+  },
+  {
+   "tekst": "You only have enough food for *two weeks*.",
+   "beeld": "close up of a small pile of canned food and a notebook with tally marks"
+  },
+  {
+   "tekst": "Otto says you need to *start fishing* right away.",
+   "beeld": "Otto holding a fishing rod and pointing toward the frozen sea through the cabin window"
+  },
+  {
+   "tekst": "You walk onto the ice and *drill a hole*.",
+   "beeld": "Jay kneeling on thick sea ice turning a hand ice drill, Otto watching"
+  },
+  {
+   "tekst": "After hours of waiting, you catch your *first fish*.",
+   "beeld": "Jay pulling a big silver fish out of a hole in the ice, Otto cheering"
+  },
+  {
+   "tekst": "It is not much, but it is a *start*.",
+   "beeld": "Jay, Nora and Otto eating grilled fish next to the stove inside the cabin"
+  },
+  {
+   "tekst": "On *day seven*, a *storm* hits the island.",
+   "beeld": "a huge white blizzard sweeping over the island, the cabin barely visible in the snow"
+  },
+  {
+   "tekst": "The wind is so strong that the *walls are shaking*.",
+   "beeld": "inside the cabin, walls shaking, snow pushing through cracks, Jay, Nora and Otto holding the door shut"
+  },
+  {
+   "tekst": "The storm lasts for *three days*.",
+   "beeld": "the cabin almost completely buried in snow drifts under a dark grey sky"
+  },
+  {
+   "tekst": "When it ends, the cabin is *buried in snow*.",
+   "beeld": "Jay digging out of the cabin door through a tunnel of snow with a shovel"
+  },
+  {
+   "tekst": "You realize this cabin will *never be enough*.",
+   "beeld": "Jay standing in the snow looking at the small cabin, thinking, hand on chin"
+  },
+  {
+   "tekst": "You need a *real base* to survive 100 days.",
+   "beeld": "Jay, Nora and Otto looking at a hand-drawn plan of a base on a table inside the cabin"
+  },
+  {
+   "tekst": "Nora draws a *plan* with thick walls and a *storage room*.",
+   "beeld": "close up of a paper plan showing a cabin with storage room, workshop and greenhouse, drawn in pencil"
+  },
+  {
+   "tekst": "The ship becomes your *hardware store*.",
+   "beeld": "Jay and Otto inside the frozen ship removing wooden wall panels with crowbars"
+  },
+  {
+   "tekst": "Every day you *strip the ship* for wood and metal.",
+   "beeld": "Jay, Nora and Otto carrying planks, metal sheets and pipes on sleds from the ship to the island"
+  },
+  {
+   "tekst": "On *day twelve*, you build a *second room*.",
+   "beeld": "Jay and Otto building a wooden wall frame next to the cabin, snow around them"
+  },
+  {
+   "tekst": "You fill the walls with *snow and moss* to keep the heat in.",
+   "beeld": "close up of Nora stuffing moss between double wooden walls"
+  },
+  {
+   "tekst": "Now you have a place to *store food* and tools.",
+   "beeld": "a small storage room with shelves of cans, dried fish hanging, tools on the wall"
+  },
+  {
+   "tekst": "But the fish are *getting harder* to catch.",
+   "beeld": "Otto sitting at an ice fishing hole with an empty bucket, looking sad"
+  },
+  {
+   "tekst": "On *day fifteen*, Otto spots *tracks* in the snow.",
+   "beeld": "Otto kneeling in the snow looking at large animal footprints"
+  },
+  {
+   "tekst": "They are *huge*, much bigger than a dog.",
+   "beeld": "close up of giant paw prints in deep snow next to Otto's boot for scale"
+  },
+  {
+   "tekst": "That night you hear something *outside the cabin*.",
+   "beeld": "the cabin at night under a starry sky, a dark shadow moving near the storage room"
+  },
+  {
+   "tekst": "In the morning, the storage door is *ripped open*.",
+   "beeld": "the storage room door torn off its hinges, scratch marks on the wood, cans scattered in the snow"
+  },
+  {
+   "tekst": "Half of your fish is *gone*.",
+   "beeld": "Jay, Nora and Otto staring at empty shelves in the storage room, shocked"
+  },
+  {
+   "tekst": "It was a *polar bear*.",
+   "beeld": "a large polar bear walking along the icy shore in the distance, seen from behind the cabin"
+  },
+  {
+   "tekst": "You need to *protect* your base.",
+   "beeld": "Jay, Nora and Otto standing in front of the cabin looking determined"
+  },
+  {
+   "tekst": "You pull *metal plates* off the ship's hull.",
+   "beeld": "Jay and Otto using tools to remove a large metal plate from the side of the ship"
+  },
+  {
+   "tekst": "You build a *wall* of wood and metal around the cabin.",
+   "beeld": "Jay, Nora and Otto building a tall wooden and metal fence around the cabin in the snow"
+  },
+  {
+   "tekst": "Nora hangs *empty cans* on a rope as an *alarm*.",
+   "beeld": "Nora tying empty tin cans to a rope along the fence"
+  },
+  {
+   "tekst": "On *day twenty*, the alarm *rattles* in the middle of the night.",
+   "beeld": "the fence at night with tin cans shaking, moonlight on the snow"
+  },
+  {
+   "tekst": "The bear is back, but it *cannot get in*.",
+   "beeld": "a polar bear sniffing at the metal fence from outside, cabin lights glowing inside"
+  },
+  {
+   "tekst": "After a while, it *walks away* across the ice.",
+   "beeld": "the polar bear walking away across the frozen sea under the moon"
+  },
+  {
+   "tekst": "Your base just *passed its first test*.",
+   "beeld": "Jay, Nora and Otto looking out of the cabin window and smiling with relief"
+  },
+  {
+   "tekst": "On *day twenty-five*, you find a problem with the *water*.",
+   "beeld": "Nora melting snow in a big pot on the stove, steam rising"
+  },
+  {
+   "tekst": "Melting snow takes *too much firewood*.",
+   "beeld": "a nearly empty firewood pile next to the cabin, Otto looking worried"
+  },
+  {
+   "tekst": "And the island has *almost no trees*.",
+   "beeld": "a wide view of the rocky snowy island with only a few small dead bushes"
+  },
+  {
+   "tekst": "Otto has an idea: the *engine room* of the ship.",
+   "beeld": "Otto pointing at the ship with a big idea expression, Jay listening"
+  },
+  {
+   "tekst": "Inside, you find *diesel tanks* that are still half full.",
+   "beeld": "Jay and Otto with flashlights in a dark ship engine room, big rusty diesel tanks"
+  },
+  {
+   "tekst": "And a small *generator* covered in ice.",
+   "beeld": "close up of a small frozen generator in the engine room, Otto scraping ice off it"
+  },
+  {
+   "tekst": "It takes *two days* to get it working again.",
+   "beeld": "Otto repairing the generator with a wrench, parts spread on a blanket inside the cabin"
+  },
+  {
+   "tekst": "When it starts, the whole cabin *lights up*.",
+   "beeld": "the cabin interior lit by a bright light bulb, Jay, Nora and Otto cheering around the humming generator"
+  },
+  {
+   "tekst": "Now you can run a *heater* and melt water *faster*.",
+   "beeld": "a small electric heater and a metal water tank with a pipe next to the stove"
+  },
+  {
+   "tekst": "But the diesel will only last about *thirty days*.",
+   "beeld": "close up of a diesel can with a marker line, Nora writing numbers in a notebook"
+  },
+  {
+   "tekst": "You need a source of energy that *never runs out*.",
+   "beeld": "Jay standing on a hill looking at the wind blowing snow across the island"
+  },
+  {
+   "tekst": "On *day thirty*, you start building a *wind turbine*.",
+   "beeld": "Jay and Otto assembling a wind turbine from metal pipes and ship parts on the snow"
+  },
+  {
+   "tekst": "The blades are made from the ship's *metal ventilation fans*.",
+   "beeld": "close up of three metal blades cut from ship ventilation fans lying on a workbench"
+  },
+  {
+   "tekst": "You raise the *mast* with ropes and pure strength.",
+   "beeld": "Jay, Nora and Otto pulling ropes to raise a tall metal mast with a turbine on top"
+  },
+  {
+   "tekst": "The wind on this island is *brutal*, and now it *works for you*.",
+   "beeld": "the wind turbine spinning fast on a hill next to the base, snow blowing"
+  },
+  {
+   "tekst": "A cable runs straight to a *battery room* in the cabin.",
+   "beeld": "a small room with a row of car batteries connected by cables, a wire coming in through the wall"
+  },
+  {
+   "tekst": "Now you have *free power*, day and night.",
+   "beeld": "the base at night with warm windows and the wind turbine spinning against the stars"
+  },
+  {
+   "tekst": "On *day thirty-five*, you face a new problem: *vitamins*.",
+   "beeld": "Nora looking at her pale hands, Jay and Otto looking tired at the table"
+  },
+  {
+   "tekst": "Eating only fish is making all of you *weak*.",
+   "beeld": "Jay, Nora and Otto with tired faces sitting around a plate of fish"
+  },
+  {
+   "tekst": "Nora found *seed packets* in the ship's kitchen.",
+   "beeld": "Nora holding small paper seed packets in the ship galley"
+  },
+  {
+   "tekst": "But nothing grows in *minus thirty* degrees.",
+   "beeld": "a frozen patch of ground with snow, a seed packet lying on top"
+  },
+  {
+   "tekst": "Unless you build a *greenhouse*.",
+   "beeld": "Jay looking at Nora's sketch of a small greenhouse, nodding"
+  },
+  {
+   "tekst": "You use the *windows* from the ship's bridge.",
+   "beeld": "Jay and Otto carefully removing large glass windows from the ship's bridge"
+  },
+  {
+   "tekst": "You build the greenhouse *right against the cabin* wall.",
+   "beeld": "Jay, Nora and Otto building a small glass greenhouse attached to the side of the cabin"
+  },
+  {
+   "tekst": "The heat from the stove keeps it *warm inside*.",
+   "beeld": "inside a small greenhouse with frost on the glass outside, wooden planting boxes with soil"
+  },
+  {
+   "tekst": "Nora plants *potatoes*, *lettuce* and *onions*.",
+   "beeld": "Nora kneeling and planting seeds in wooden boxes inside the greenhouse"
+  },
+  {
+   "tekst": "On *day forty-five*, you see the first *green leaves*.",
+   "beeld": "close up of small green sprouts coming out of dark soil, Nora smiling"
+  },
+  {
+   "tekst": "In the middle of the Arctic, something is *growing*.",
+   "beeld": "the warm glowing greenhouse surrounded by snow and darkness"
+  },
+  {
+   "tekst": "On *day fifty*, you are *halfway* there.",
+   "beeld": "Jay drawing a line on a cabin wall full of tally marks, number 50 circled"
+  },
+  {
+   "tekst": "Your base now has a *cabin*, a *storage room*, power and a greenhouse.",
+   "beeld": "aerial view of the base with a cabin, storage room, greenhouse, wind turbine and metal fence in the snow"
+  },
+  {
+   "tekst": "But winter is getting *darker*.",
+   "beeld": "the island in deep blue twilight, the sun barely above the horizon"
+  },
+  {
+   "tekst": "The sun now only shows for *one hour* a day.",
+   "beeld": "a faint orange sun on the horizon over the frozen sea, long shadows"
+  },
+  {
+   "tekst": "Otto starts *acting strange*.",
+   "beeld": "Otto sitting alone in the corner of the cabin staring at the wall"
+  },
+  {
+   "tekst": "He barely talks and *stops eating*.",
+   "beeld": "Otto pushing away a plate of food, Nora looking concerned"
+  },
+  {
+   "tekst": "The darkness is getting to *all of you*.",
+   "beeld": "Jay, Nora and Otto sitting silently in the dim cabin"
+  },
+  {
+   "tekst": "Nora says you need *something to do*, every single day.",
+   "beeld": "Nora standing and talking with energy, Jay and Otto listening"
+  },
+  {
+   "tekst": "So you start your biggest project yet: a *workshop*.",
+   "beeld": "Jay showing a new plan on paper, Otto looking interested for the first time"
+  },
+  {
+   "tekst": "You build it from the ship's *thick steel* doors.",
+   "beeld": "Jay and Otto dragging a heavy steel door across the snow on a sled"
+  },
+  {
+   "tekst": "Otto *comes back to life* when he holds a welding torch.",
+   "beeld": "Otto wearing a welding mask and welding metal, bright sparks flying"
+  },
+  {
+   "tekst": "Inside, you build *workbenches*, *shelves* and a tool wall.",
+   "beeld": "a cozy workshop with workbenches, shelves, a tool wall and a heater, Otto working"
+  },
+  {
+   "tekst": "Otto builds a *snow sled* with a small engine.",
+   "beeld": "Otto proudly standing next to a homemade motor sled made from metal and wood"
+  },
+  {
+   "tekst": "Now you can explore the *other side* of the island.",
+   "beeld": "Jay and Otto riding the motor sled across a snowy plain, snow spraying behind"
+  },
+  {
+   "tekst": "On *day sixty*, you find something *unexpected*.",
+   "beeld": "Jay and Otto stopping the sled on top of a hill and looking down in surprise"
+  },
+  {
+   "tekst": "An old *weather station*, half buried in the snow.",
+   "beeld": "an abandoned weather station with a small tower and antenna half buried in snow"
+  },
+  {
+   "tekst": "Inside are *boxes of supplies*, still sealed.",
+   "beeld": "inside a dusty weather station with stacked supply crates, Jay opening one"
+  },
+  {
+   "tekst": "Canned meat, *medicine*, and *warm clothes*.",
+   "beeld": "open crates with canned food, a red first aid kit and thick winter jackets"
+  },
+  {
+   "tekst": "And in the corner, an old *radio*.",
+   "beeld": "an old military radio on a desk covered in dust and frost"
+  },
+  {
+   "tekst": "You bring everything back to the base on the sled.",
+   "beeld": "the motor sled pulling a trailer full of crates across the snow toward the base"
+  },
+  {
+   "tekst": "Otto works on the radio for *a whole week*.",
+   "beeld": "Otto at the workshop bench with the radio opened, wires and tools everywhere"
+  },
+  {
+   "tekst": "On *day sixty-eight*, it *turns on*.",
+   "beeld": "close up of the old radio with a glowing red light and static on the dial"
+  },
+  {
+   "tekst": "But all you hear is *static*.",
+   "beeld": "Jay, Nora and Otto leaning toward the radio listening, disappointed"
+  },
+  {
+   "tekst": "You need a *bigger antenna*.",
+   "beeld": "Jay looking up at the top of the wind turbine mast"
+  },
+  {
+   "tekst": "You climb the wind turbine mast in a *snowstorm* to mount it.",
+   "beeld": "Jay climbing a tall mast in a snowstorm with an antenna on his back, Otto holding a rope below"
+  },
+  {
+   "tekst": "Your hands are *frozen*, but you *don't let go*.",
+   "beeld": "close up of Jay's frozen gloves gripping the metal mast, ice everywhere"
+  },
+  {
+   "tekst": "On *day seventy*, the radio *crackles*.",
+   "beeld": "Jay, Nora and Otto gathered around the radio in the cabin, eyes wide"
+  },
+  {
+   "tekst": "A voice says something about a *ship* passing in *thirty days*.",
+   "beeld": "close up of the radio speaker with sound waves, Nora writing on paper"
+  },
+  {
+   "tekst": "You have a *chance* to get home.",
+   "beeld": "Jay, Nora and Otto hugging and jumping with joy inside the cabin"
+  },
+  {
+   "tekst": "But the ship will only stop if it *sees you*.",
+   "beeld": "Nora pointing at a map of the island and the sea route of a ship"
+  },
+  {
+   "tekst": "You need a *signal* that is visible from miles away.",
+   "beeld": "Jay looking out at the endless dark frozen sea from the beach"
+  },
+  {
+   "tekst": "Otto builds a *signal tower* on the highest cliff.",
+   "beeld": "Jay and Otto building a tall wooden tower on top of a snowy cliff"
+  },
+  {
+   "tekst": "On top, you place a *barrel of diesel* and the brightest lamp from the ship.",
+   "beeld": "a big searchlight and a fire barrel on top of the wooden signal tower"
+  },
+  {
+   "tekst": "On *day eighty*, the polar bear *returns*.",
+   "beeld": "a polar bear standing on the ice near the base in the blue twilight"
+  },
+  {
+   "tekst": "And this time it is *starving*.",
+   "beeld": "close up of a thin hungry polar bear sniffing the air"
+  },
+  {
+   "tekst": "It *breaks through* a weak part of the fence.",
+   "beeld": "the polar bear pushing through a broken section of the wooden fence"
+  },
+  {
+   "tekst": "You *bang pots* and fire up the *motor sled*.",
+   "beeld": "Jay banging pots, Otto revving the motor sled with bright headlights"
+  },
+  {
+   "tekst": "The noise and the lights *scare it away*.",
+   "beeld": "the polar bear running away across the ice from bright headlights"
+  },
+  {
+   "tekst": "That night, you make the fence *twice as strong*.",
+   "beeld": "Jay, Nora and Otto rebuilding the fence with thick metal plates at night"
+  },
+  {
+   "tekst": "On *day ninety*, the storms *get worse* than ever.",
+   "beeld": "a massive blizzard hitting the base, the wind turbine spinning wildly"
+  },
+  {
+   "tekst": "The wind turbine *snaps* in half.",
+   "beeld": "the wind turbine mast bent and broken in the snow, blades scattered"
+  },
+  {
+   "tekst": "The batteries are *running low*.",
+   "beeld": "the battery room with dim warning lights, Nora checking a meter"
+  },
+  {
+   "tekst": "You need that signal tower to work in *ten days*.",
+   "beeld": "Jay looking at the tally marks on the wall, 90 circled, worried"
+  },
+  {
+   "tekst": "Otto works *day and night* in the workshop.",
+   "beeld": "Otto in the workshop at night repairing the turbine parts, tired but focused"
+  },
+  {
+   "tekst": "And you and Nora *rebuild the mast* in the freezing wind.",
+   "beeld": "Jay and Nora raising the repaired mast with ropes in strong wind"
+  },
+  {
+   "tekst": "On *day ninety-seven*, the turbine *spins again*.",
+   "beeld": "the repaired wind turbine spinning on the hill, Jay, Nora and Otto cheering below"
+  },
+  {
+   "tekst": "The batteries are *full*. The tower is *ready*.",
+   "beeld": "the signal tower on the cliff with the lamp ready, the base glowing below"
+  },
+  {
+   "tekst": "On *day one hundred*, you see *lights* on the horizon.",
+   "beeld": "a big ship with bright lights far away on the dark sea, seen from the cliff"
+  },
+  {
+   "tekst": "You fire up the *signal tower* with everything you have.",
+   "beeld": "the signal tower blazing with fire and a bright searchlight beam into the night sky"
+  },
+  {
+   "tekst": "For a long moment, *nothing happens*.",
+   "beeld": "Jay, Nora and Otto standing on the cliff watching the distant ship, holding their breath"
+  },
+  {
+   "tekst": "Then the ship *blows its horn* and turns *toward the island*.",
+   "beeld": "the big ship turning toward the island, a horn blast, lights shining"
+  },
+  {
+   "tekst": "You *survived* 100 days on a frozen island.",
+   "beeld": "Jay, Nora and Otto hugging on the cliff, the ship approaching, the base glowing behind them"
+  },
+  {
+   "tekst": "But as you leave, you see *new tracks* in the snow, leading to the *ship*...",
+   "beeld": "close up of strange large footprints in the snow leading toward the docked ship at night"
+  }
+ ]
+}
