@@ -58,32 +58,42 @@ def sleutels():
     return json.loads(pad.read_text(encoding="utf-8")) if pad.exists() else {}
 
 
+class Geweigerd(Exception):
+    pass
+
+
 def opnieuw(functie, *a):
     for poging in range(5):
         try:
             if functie(*a):
                 return True
+        except Geweigerd:
+            return False
         except Exception as e:  # netwerkfout: opnieuw proberen
             print(f"    poging {poging + 1}: {e}")
         time.sleep(10 * (poging + 1))
     return False
 
 
-def beeld_cloudflare(prompt, seed, pad, s):
+def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
     import requests
     url = (f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}"
            "/ai/run/@cf/black-forest-labs/flux-1-schnell")
-    r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
-                      json={"prompt": prompt[:2000], "steps": 6})
-    if not r.ok:
-        print(f"    status {r.status_code}: {r.text[:200]}")
+    for p in [prompt, veilig]:
+        if not p:
+            continue
+        r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
+                          json={"prompt": p[:2000], "steps": 6})
+        if r.ok:
+            pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
+            return True
+        print(f"    status {r.status_code}: {r.text[:160]}")
         if r.status_code in (401, 403):
             sys.exit("Cloudflare-sleutel klopt niet. Controleer sleutels.json.")
-        if r.status_code == 400:
-            sys.exit("Cloudflare weigert de aanvraag (zie melding hierboven). Stuur deze melding door.")
-        return False
-    pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
-    return True
+        if r.status_code != 400:
+            return False  # tijdelijk probleem: opnieuw proberen
+        print("    geweigerd door filter, probeer eenvoudiger prompt")
+    raise Geweigerd()
 
 
 def beeld_pollinations(prompt, seed, w, h, pad, s):
@@ -138,7 +148,8 @@ def maak_beelden(story, map_, args, w, h):
                 pad = pad.with_suffix(".png")
                 ok = opnieuw(beeld_lokaal, prompt, seed, w, h, pad, args.sd_url)
             elif args.beelden == "cloudflare":
-                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels)
+                veilig = f"family friendly children's cartoon. {scene['beeld']}. {story.get('stijl', '')}"
+                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels, veilig)
             else:
                 ok = opnieuw(beeld_pollinations, prompt, seed, w, h, pad, args.sleutels)
             if not ok:
