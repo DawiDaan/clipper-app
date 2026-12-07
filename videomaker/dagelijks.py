@@ -160,6 +160,15 @@ def upload(video, thumb, meta, publish_at):
     return vid
 
 
+def opruimen(map_):
+    """Tussenbestanden weg; video, thumbnail en story.json blijven."""
+    for naam in ["beelden", "audio", "clips"]:
+        shutil.rmtree(map_ / naam, ignore_errors=True)
+    for naam in ["beeld.mp4", "stem.wav", "ondertitels.ass"]:
+        (map_ / naam).unlink(missing_ok=True)
+    log("tussenbestanden opgeruimd")
+
+
 # ---------- hoofdprogramma ----------
 
 def main():
@@ -207,6 +216,7 @@ def main():
     log(f"uploaden, publicatie om {lokaal:%H:%M}")
     vid = upload(video, thumb, story["youtube"], publish_at)
     (map_ / "geupload.txt").write_text(f"https://youtu.be/{vid}\n{publish_at}\n")
+    opruimen(map_)
     log(f"klaar: https://youtu.be/{vid} (publiek om {lokaal:%H:%M})")
 
 
