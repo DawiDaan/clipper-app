@@ -1,10 +1,10 @@
-"""Dagelijkse run: nieuw verhaal (Claude Code) -> video -> thumbnail -> YouTube (ingepland).
+"""Dagelijkse run: verhaal (Claude Code) -> video + 2 Shorts + thumbnails -> YouTube (ingepland).
 
 Gebruik:
     python dagelijks.py                  # volledige run
     python dagelijks.py --geen-upload    # alles behalve uploaden
-    python dagelijks.py --publiceer 16:30
-De geplande taak (installeer_taak.ps1) draait dit elke dag om 10:05.
+    python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
+De geplande taken (installeer_taak.ps1): 10:05 de run, 20:20 de reacties.
 """
 import argparse
 import datetime as dt
@@ -20,7 +20,10 @@ HIER = Path(__file__).resolve().parent
 PROJECTEN = HIER / "projecten"
 ONDERWERPEN = HIER / "onderwerpen.txt"
 LOG = HIER / "logboek.txt"
-MIN_WOORDEN, MAX_WOORDEN = 1250, 1450  # ±7 minuten bij deze stem
+MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
+PUBLICEER = "20:00"           # lange video, vandaag
+SHORT_TIJDEN = [(0, "21:00"), (1, "18:00")]  # (dagen later, tijd) per Short
+PLAYLIST = "100 Days Survival Stories"
 
 STIJL = ("2D cartoon illustration, stick figure characters with big round white heads and thin black "
          "line bodies, expressive faces, highly detailed painted backgrounds, cinematic lighting, "
@@ -35,7 +38,7 @@ Topics already used (pick something clearly different, new setting and new dange
 THE STORY
 - Pick a fresh, gripping topic in this genre, e.g. "100 Days ..." survival/adventure in an extreme place or situation.
 - Told in second person ("you") with two friends. The three characters each have one bold visual trait (colored beanie/cap/bandana). "You" is also a named character for the images.
-- Length: {min_w}-{max_w} words in total (about 7 minutes). Every scene is ONE sentence of 6-14 words. That means about 140-160 scenes.
+- Length: {min_w}-{max_w} words in total (about 8-9 minutes). Every scene is ONE sentence of 6-14 words. That means about 170-200 scenes.
 - Real tension: a strong hook in the first 3 sentences, then escalating danger. Every minute something unexpected happens (a twist, a betrayal, a failure, an injury, a hard choice). Mistakes have consequences. Danger must feel truly dangerous.
 - Show progress too (building, upgrading, smart solutions), so viewers feel the "day by day" growth. Mention day numbers regularly.
 - End with an exciting climax and a real CLIFFHANGER that sets up a part 2.
@@ -47,6 +50,18 @@ THE IMAGES ("beeld", English)
 - Dangerous moments must LOOK dangerous: dark, red/orange glow, huge threatening creature or disaster close to the camera, terrified faces, dramatic sky.
 - Calm moments: warm light, cozy, satisfying details. No text or letters in images. Nothing gory.
 
+THE THUMBNAIL AND TITLE (this decides if people click)
+- Thumbnail image: extreme close-up of the main character's TERRIFIED face in the foreground, with ONE huge, clear danger right behind (giant creature, wall of lava, tsunami...). Strong colors, low angle. Text: regel1 "100 DAYS", regel2 max 2 words.
+- YouTube title: curiosity and stakes, first person works well, e.g. "I Survived 100 Days on a Volcano That Was About to Explode". Max 70 characters, max 1 emoji.
+
+THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
+- Short 1: the opening hook (start 0), must make sense on its own and end on suspense.
+- Short 2: the most intense moment of the story, ending on a cliffhanger.
+- Each gets a curiosity title (max 70 chars, no hashtags).
+
+THE COMMENT
+- "reactie": one short question for the viewers that invites answers, e.g. "What day would YOU have died? 💀"
+
 JSON FORMAT (exactly these keys):
 {{
   "titel": "100 Days ... (max 60 chars)",
@@ -54,9 +69,11 @@ JSON FORMAT (exactly these keys):
   "personages": {{"Name1": "stick figure with round white head and <trait>", "Name2": "...", "Name3": "..."}},
   "stem": "en-US-AndrewNeural",
   "tempo": "+5%",
-  "thumbnail": {{"beeld": "the most dramatic dangerous moment, close and big, low angle", "regel1": "100 DAYS", "regel2": "2-3 WORDS"}},
+  "thumbnail": {{"beeld": "extreme close-up terrified face + one huge danger behind", "regel1": "100 DAYS", "regel2": "MAX 2 WORDS"}},
+  "shorts": [{{"start": 0, "eind": 14, "titel": "..."}}, {{"start": 0, "eind": 0, "titel": "..."}}],
+  "reactie": "question for the comments",
   "youtube": {{
-    "titel": "catchy YouTube title with 1-2 emojis (max 90 chars)",
+    "titel": "curiosity title (max 70 chars)",
     "beschrijving": "3 short exciting paragraphs + a question for the comments + 'Subscribe for part 2!' + 5 hashtags",
     "tags": ["15 relevant tags"]
   }},
@@ -86,7 +103,7 @@ def json_uit(tekst):
 
 
 def controleer(story):
-    for k in ["titel", "personages", "scenes", "youtube", "thumbnail"]:
+    for k in ["titel", "personages", "scenes", "youtube", "thumbnail", "shorts", "reactie"]:
         if k not in story:
             return f"sleutel '{k}' ontbreekt"
     for s in story["scenes"]:
@@ -125,17 +142,17 @@ def schrijf_verhaal():
 
 # ---------- youtube ----------
 
-def publicatietijd(hhmm):
+def publicatietijd(hhmm, dagen=0):
     uur, minuut = map(int, hhmm.split(":"))
     lokaal = dt.datetime.now().astimezone()
-    doel = lokaal.replace(hour=uur, minute=minuut, second=0, microsecond=0)
+    doel = (lokaal + dt.timedelta(days=dagen)).replace(hour=uur, minute=minuut, second=0, microsecond=0)
     doel = max(doel, lokaal + dt.timedelta(minutes=20))  # te laat? dan zo snel mogelijk
     return doel.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), doel
 
 
-def upload(video, thumb, meta, publish_at):
-    from youtube_login import youtube_dienst
+def upload(video, meta, publish_at, thumb=None):
     from googleapiclient.http import MediaFileUpload
+    from youtube_login import youtube_dienst
     yt = youtube_dienst()
     body = {
         "snippet": {"title": meta["titel"][:100], "description": meta["beschrijving"][:4900],
@@ -160,9 +177,49 @@ def upload(video, thumb, meta, publish_at):
     return vid
 
 
+def in_playlist(vid):
+    from youtube_login import heeft_extra, youtube_dienst
+    if not heeft_extra():
+        log("playlist overgeslagen: draai één keer 'python youtube_login.py' en vink alles aan")
+        return
+    yt = youtube_dienst()
+    bestand = HIER / "playlist.txt"
+    pid = bestand.read_text().strip() if bestand.exists() else ""
+    if not pid:
+        pid = yt.playlists().insert(part="snippet,status", body={
+            "snippet": {"title": PLAYLIST, "description": "Every survival story, day by day."},
+            "status": {"privacyStatus": "public"}}).execute()["id"]
+        bestand.write_text(pid)
+    yt.playlistItems().insert(part="snippet", body={
+        "snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute()
+
+
+def plaats_reacties():
+    """Reactie onder lange video's die publiek zijn en nog geen reactie hebben."""
+    from youtube_login import heeft_extra, youtube_dienst
+    if not heeft_extra():
+        log("reacties overgeslagen: draai één keer 'python youtube_login.py' en vink alles aan")
+        return
+    yt = youtube_dienst()
+    nu = dt.datetime.now(dt.timezone.utc)
+    for st in sorted(PROJECTEN.glob("*/geupload.json")):
+        staat = json.loads(st.read_text())
+        if staat.get("reactie") or "lang" not in staat:
+            continue
+        if dt.datetime.fromisoformat(staat["lang_publiek"].replace("Z", "+00:00")) > nu:
+            continue
+        story = json.loads((st.parent / "story.json").read_text(encoding="utf-8"))
+        tekst = story.get("reactie") or "What day would YOU have died? 💀"
+        yt.commentThreads().insert(part="snippet", body={"snippet": {
+            "videoId": staat["lang"], "topLevelComment": {"snippet": {"textOriginal": tekst}}}}).execute()
+        staat["reactie"] = tekst
+        st.write_text(json.dumps(staat, indent=1))
+        log(f"reactie geplaatst onder https://youtu.be/{staat['lang']}")
+
+
 def opruimen(map_):
     """Tussenbestanden weg; video, thumbnail en story.json blijven."""
-    for naam in ["beelden", "audio", "clips"]:
+    for naam in ["beelden", "audio", "clips", "short1", "short2"]:
         shutil.rmtree(map_ / naam, ignore_errors=True)
     for naam in ["beeld.mp4", "stem.wav", "ondertitels.ass"]:
         (map_ / naam).unlink(missing_ok=True)
@@ -174,9 +231,14 @@ def opruimen(map_):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--geen-upload", action="store_true")
-    p.add_argument("--publiceer", default="16:30", help="tijd van publicatie (vandaag)")
+    p.add_argument("--reacties", action="store_true", help="alleen reacties plaatsen")
+    p.add_argument("--publiceer", default=PUBLICEER, help="tijd van publicatie lange video (vandaag)")
     p.add_argument("--test", action="store_true", help="nep-beelden en stilte (geen Cloudflare)")
     args = p.parse_args()
+
+    if args.reacties:
+        plaats_reacties()
+        return
 
     vandaag = dt.date.today().isoformat()
     bestaand = sorted(PROJECTEN.glob(f"{vandaag}_*"))
@@ -196,28 +258,63 @@ def main():
         woorden = sum(len(s["tekst"].split()) for s in story["scenes"])
         log(f"verhaal: {story['titel']} ({len(story['scenes'])} scènes, {woorden} woorden)")
 
-    if (map_ / "geupload.txt").exists():
+    staat_pad = map_ / "geupload.json"
+    staat = json.loads(staat_pad.read_text()) if staat_pad.exists() else {}
+    if staat.get("klaar"):
         log("vandaag al geüpload, klaar")
         return
 
-    log("video maken")
-    t = ["--test"] if args.test else []
-    run_stap(["maak_video.py", str(map_), *t])
-    log("thumbnail maken")
-    run_stap(["maak_thumbnail.py", str(map_), "--aantal", "1", *t])
-
     naam = re.sub(r"[^\w-]+", "_", story.get("titel", "video")).strip("_") or "video"
     video, thumb = map_ / f"{naam}.mp4", map_ / "thumbnail_1.jpg"
+    t = ["--test"] if args.test else []
+    if not video.exists():
+        log("video maken")
+        run_stap(["maak_video.py", str(map_), *t])
+    if not thumb.exists():
+        log("thumbnails maken (3 stuks: 2 en 3 kun je gebruiken voor Test & compare)")
+        run_stap(["maak_thumbnail.py", str(map_), "--aantal", "3", *t])
+    if not (map_ / "short2.mp4").exists():
+        log("Shorts maken")
+        run_stap(["maak_shorts.py", str(map_), *t])
+
     if args.geen_upload:
-        log(f"klaar zonder upload: {video}")
+        log(f"klaar zonder upload: {map_}")
         return
 
-    publish_at, lokaal = publicatietijd(args.publiceer)
-    log(f"uploaden, publicatie om {lokaal:%H:%M}")
-    vid = upload(video, thumb, story["youtube"], publish_at)
-    (map_ / "geupload.txt").write_text(f"https://youtu.be/{vid}\n{publish_at}\n")
+    def bewaar():
+        staat_pad.write_text(json.dumps(staat, indent=1))
+
+    if "lang" not in staat:
+        publish_at, lokaal = publicatietijd(args.publiceer)
+        log(f"lange video uploaden, publiek om {lokaal:%H:%M}")
+        staat["lang"] = upload(video, story["youtube"], publish_at, thumb)
+        staat["lang_publiek"] = publish_at
+        bewaar()
+        try:
+            in_playlist(staat["lang"])
+        except Exception as e:
+            log(f"playlist mislukt: {e}")
+
+    link = f"https://youtu.be/{staat['lang']}"
+    for nr, (dagen, tijd) in enumerate(SHORT_TIJDEN, 1):
+        sleutel, pad = f"short{nr}", map_ / f"short{nr}.mp4"
+        if sleutel in staat or not pad.exists():
+            continue
+        shorts = story.get("shorts") or []
+        info = shorts[nr - 1] if len(shorts) >= nr else {}
+        titel = (info.get("titel") or story["youtube"]["titel"])[:90]
+        meta = {"titel": f"{titel} #shorts",
+                "beschrijving": f"{titel}\n\nWatch the full story 👉 {link}\n\n#shorts #survival #100days #story #animation",
+                "tags": story["youtube"].get("tags", [])}
+        publish_at, lokaal = publicatietijd(tijd, dagen)
+        log(f"Short {nr} uploaden, publiek {lokaal:%d-%m %H:%M}")
+        staat[sleutel] = upload(pad, meta, publish_at)
+        bewaar()
+
+    staat["klaar"] = True
+    bewaar()
     opruimen(map_)
-    log(f"klaar: https://youtu.be/{vid} (publiek om {lokaal:%H:%M})")
+    log(f"klaar: {link} (publiek om {args.publiceer}) + 2 Shorts")
 
 
 if __name__ == "__main__":

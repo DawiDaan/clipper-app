@@ -36,17 +36,22 @@ Alles gratis:
 - ±120 beelden via Cloudflare: ±5–10 min. Gratis tegoed is per dag: 1 lange video per dag.
 - Montage: paar minuten.
 
-## Elke dag automatisch (10:05 maken, 16:30 publiceren)
+## Elke dag automatisch
+Wat er gebeurt:
+- 10:05: Claude schrijft een nieuw verhaal (±8-9 min) → video, 3 thumbnails, 2 Shorts.
+- Upload: lange video publiek om 20:00 (met thumbnail, in playlist "100 Days Survival Stories").
+- Short 1 publiek om 21:00, Short 2 de volgende dag om 18:00 (met link naar de lange video).
+- 20:20: reactie met een vraag onder de lange video (vastzetten kan alleen zelf in YouTube Studio).
+
 Eenmalig:
 1. `pip install -r requirements.txt`
-2. Claude Code: `npm install -g @anthropic-ai/claude-code`, dan één keer `claude` en inloggen.
-3. Kopieer `client_secret.json` van je clipper-uploader naar deze map.
-4. `python youtube_login.py` → kies het **nieuwe kanaal**.
-5. Test zonder upload: `python dagelijks.py --geen-upload`
-6. Taak installeren: `powershell -ExecutionPolicy Bypass -File installeer_taak.ps1`
+2. Claude Code installeren en één keer `claude` (inloggen).
+3. `client_secret.json` (Desktop-client uit Google Cloud) in deze map.
+4. `python youtube_login.py` → kies het kanaal, **vink alles aan**.
+5. `powershell -ExecutionPolicy Bypass -File installeer_taak.ps1`
 
-Daarna:
-- Elke dag 10:05: nieuw verhaal → video → thumbnail → upload (privé, publiek om 16:30).
-- Wat er gebeurde: `logboek.txt`. Gebruikte onderwerpen: `onderwerpen.txt`.
+Handig:
+- Logboek: `logboek.txt`. Gebruikte onderwerpen: `onderwerpen.txt`.
 - Mislukt? Draai `python dagelijks.py`; hij gaat verder waar hij stopte.
-- Stoppen: `Unregister-ScheduledTask "Videomaker dagelijks"`
+- Thumbnail testen: `thumbnail_2.jpg` en `thumbnail_3.jpg` in YouTube Studio → Test & compare.
+- Stoppen: `Unregister-ScheduledTask "Videomaker dagelijks"` en `Unregister-ScheduledTask "Videomaker reacties"`
