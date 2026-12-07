@@ -269,12 +269,12 @@ def main():
         with open(ONDERWERPEN, "a", encoding="utf-8") as f:
             f.write(f"- {story['titel']}\n")
         woorden = sum(len(s["tekst"].split()) for s in story["scenes"])
-        log(f"verhaal: {story['titel']} ({len(story['scenes'])} scènes, {woorden} woorden)")
+        log(f"verhaal: {story['titel']} ({len(story['scenes'])} scenes, {woorden} woorden)")
 
     staat_pad = map_ / "geupload.json"
     staat = json.loads(staat_pad.read_text()) if staat_pad.exists() else {}
     if staat.get("klaar"):
-        log("vandaag al geüpload, klaar")
+        log("vandaag al geupload, klaar")
         return
 
     naam = re.sub(r"[^\w-]+", "_", story.get("titel", "video")).strip("_") or "video"
