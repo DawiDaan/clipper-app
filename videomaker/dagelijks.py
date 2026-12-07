@@ -193,7 +193,7 @@ def upload(video, meta, publish_at, thumb=None):
 def in_playlist(vid):
     from youtube_login import heeft_extra, youtube_dienst
     if not heeft_extra():
-        log("playlist overgeslagen: draai één keer 'python youtube_login.py' en vink alles aan")
+        log("playlist overgeslagen: draai 1 keer 'python youtube_login.py' en vink alles aan")
         return
     yt = youtube_dienst()
     bestand = HIER / "playlist.txt"
@@ -211,7 +211,7 @@ def plaats_reacties():
     """Reactie onder lange video's die publiek zijn en nog geen reactie hebben."""
     from youtube_login import heeft_extra, youtube_dienst
     if not heeft_extra():
-        log("reacties overgeslagen: draai één keer 'python youtube_login.py' en vink alles aan")
+        log("reacties overgeslagen: draai 1 keer 'python youtube_login.py' en vink alles aan")
         return
     yt = youtube_dienst()
     nu = dt.datetime.now(dt.timezone.utc)
