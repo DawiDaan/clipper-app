@@ -36,10 +36,11 @@ Topics already used (pick something clearly different, new setting and new dange
 {gebruikt}
 
 THE STORY
-- Pick a fresh, gripping topic in this genre, e.g. "100 Days ..." survival/adventure in an extreme place or situation.
-- Told in second person ("you") with two friends. The three characters each have one bold visual trait (colored beanie/cap/bandana). "You" is also a named character for the images.
+- Pick a fresh, gripping topic: a survival/adventure in an extreme place or situation (often "for 100 days", but other time spans or situations are fine).
+- OPENING (exactly this structure): scene 1 asks the viewer a question that starts with "What would you do if ..." (the extreme situation, e.g. "What would you do if you were stranded on an erupting volcano island for 100 days?"). Scene 2-3: the narrator answers that he lived through it, e.g. "I lived through it." / "This is my story." Then the story continues seamlessly.
+- After the opening, tell the story in FIRST PERSON ("I", "we") as a true-sounding experience, with two friends. The three characters each have one bold visual trait (colored beanie/cap/bandana). The narrator ("I") also has a name, used only in the image descriptions.
 - Length: {min_w}-{max_w} words in total (about 8-9 minutes). Every scene is ONE sentence of 6-14 words. That means about 170-200 scenes.
-- Real tension: a strong hook in the first 3 sentences, then escalating danger. Every minute something unexpected happens (a twist, a betrayal, a failure, an injury, a hard choice). Mistakes have consequences. Danger must feel truly dangerous.
+- Real tension: the opening question is the hook, then escalating danger. Every minute something unexpected happens (a twist, a betrayal, a failure, an injury, a hard choice). Mistakes have consequences. Danger must feel truly dangerous.
 - Show progress too (building, upgrading, smart solutions), so viewers feel the "day by day" growth. Mention day numbers regularly.
 - End with an exciting climax and a real CLIFFHANGER that sets up a part 2.
 - The VERY LAST scene must ask the viewer if they want to know what happens next, e.g. "Do you want to know what happens next? Let me know in the comments!"
@@ -51,8 +52,9 @@ THE IMAGES ("beeld", English)
 - Calm moments: warm light, cozy, satisfying details. No text or letters in images. Nothing gory.
 
 THE THUMBNAIL AND TITLE (this decides if people click)
-- Thumbnail image: extreme close-up of the main character's TERRIFIED face in the foreground, with ONE huge, clear danger right behind (giant creature, wall of lava, tsunami...). Strong colors, low angle. Text: regel1 "100 DAYS", regel2 max 2 words.
-- YouTube title: curiosity and stakes, first person works well, e.g. "I Survived 100 Days on a Volcano That Was About to Explode". Max 70 characters, max 1 emoji.
+- Thumbnail image: extreme close-up of the main character's TERRIFIED face in the foreground, with ONE huge, clear danger right behind (giant creature, wall of lava, tsunami...). Strong colors, low angle. Text: regel1 "WHAT IF...", regel2 max 3 words.
+- YouTube title: MUST start with "What If", e.g. "What If You Were Stranded on a Volcano Island for 100 Days?". Max 70 characters, max 1 emoji.
+- "titel" (internal) also starts with "What If".
 
 THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
 - Short 1: the opening hook (start 0), must make sense on its own and end on suspense.
@@ -64,16 +66,16 @@ THE COMMENT
 
 JSON FORMAT (exactly these keys):
 {{
-  "titel": "100 Days ... (max 60 chars)",
+  "titel": "What If ... (max 60 chars)",
   "stijl": "{stijl}",
   "personages": {{"Name1": "stick figure with round white head and <trait>", "Name2": "...", "Name3": "..."}},
   "stem": "en-US-AndrewNeural",
   "tempo": "+5%",
-  "thumbnail": {{"beeld": "extreme close-up terrified face + one huge danger behind", "regel1": "100 DAYS", "regel2": "MAX 2 WORDS"}},
+  "thumbnail": {{"beeld": "extreme close-up terrified face + one huge danger behind", "regel1": "WHAT IF...", "regel2": "MAX 3 WORDS"}},
   "shorts": [{{"start": 0, "eind": 14, "titel": "..."}}, {{"start": 0, "eind": 0, "titel": "..."}}],
   "reactie": "question for the comments",
   "youtube": {{
-    "titel": "curiosity title (max 70 chars)",
+    "titel": "What If ... ? (max 70 chars)",
     "beschrijving": "3 short exciting paragraphs + a question for the comments + 'Subscribe for part 2!' + 5 hashtags",
     "tags": ["15 relevant tags"]
   }},
@@ -109,6 +111,10 @@ def controleer(story):
     for s in story["scenes"]:
         if not s.get("tekst") or not s.get("beeld"):
             return "scène zonder tekst of beeld"
+    if not story["youtube"].get("titel", "").lower().startswith("what if"):
+        return "YouTube title must start with 'What If'"
+    if not story["scenes"][0]["tekst"].replace("*", "").lower().startswith("what would you do if"):
+        return "scene 1 must start with 'What would you do if'"
     woorden = sum(len(s["tekst"].split()) for s in story["scenes"])
     if woorden < MIN_WOORDEN:
         return f"te kort ({woorden} woorden)"
