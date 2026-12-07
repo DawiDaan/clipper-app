@@ -38,10 +38,10 @@ Alles gratis:
 
 ## Elke dag automatisch
 Wat er gebeurt:
-- 10:05: Claude schrijft een nieuw verhaal (±8-9 min) → video, 3 thumbnails, 2 Shorts.
-- Upload: lange video publiek om 20:00 (met thumbnail, in playlist "100 Days Survival Stories").
+- 10:05: Claude schrijft 2 nieuwe verhalen (±8-9 min) → 2 video's met elk 3 thumbnails; video 1 ook 2 Shorts.
+- Upload: video 2 publiek om 18:00, video 1 om 20:00 (met thumbnail, in playlist "100 Days Survival Stories").
 - Short 1 publiek om 21:00, Short 2 de volgende dag om 18:00 (met link naar de lange video).
-- 20:20: reactie met een vraag onder de lange video (vastzetten kan alleen zelf in YouTube Studio).
+- 18:20 en 20:20: reactie met een vraag onder de lange video's (vastzetten kan alleen zelf in YouTube Studio).
 
 Eenmalig:
 1. `pip install -r requirements.txt`

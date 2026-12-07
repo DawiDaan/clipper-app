@@ -3,8 +3,10 @@
 Gebruik:
     python dagelijks.py                  # volledige run
     python dagelijks.py --geen-upload    # alles behalve uploaden
+    python dagelijks.py --slot 2         # alleen de 2e video van vandaag
     python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
-De geplande taken (installeer_taak.ps1): 10:05 de run, 20:20 de reacties.
+Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts, 2 = 18:00 zonder Shorts.
+De geplande taken (installeer_taak.ps1): 10:05 de run, 18:20 en 20:20 de reacties.
 """
 import argparse
 import datetime as dt
@@ -21,7 +23,8 @@ PROJECTEN = HIER / "projecten"
 ONDERWERPEN = HIER / "onderwerpen.txt"
 LOG = HIER / "logboek.txt"
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
-PUBLICEER = "20:00"           # lange video, vandaag
+# per dag 2 video's: (publicatietijd, met Shorts?)
+SLOTS = {1: ("20:00", True), 2: ("18:00", False)}
 SHORT_TIJDEN = [(0, "21:00"), (1, "18:00")]  # (dagen later, tijd) per Short
 PLAYLIST = "100 Days Survival Stories"
 
@@ -245,7 +248,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--geen-upload", action="store_true")
     p.add_argument("--reacties", action="store_true", help="alleen reacties plaatsen")
-    p.add_argument("--publiceer", default=PUBLICEER, help="tijd van publicatie lange video (vandaag)")
+    p.add_argument("--slot", type=int, choices=sorted(SLOTS), help="alleen deze video van vandaag")
     p.add_argument("--test", action="store_true", help="nep-beelden en stilte (geen Cloudflare)")
     args = p.parse_args()
 
@@ -253,17 +256,32 @@ def main():
         plaats_reacties()
         return
 
+    fouten = []
+    for slot in ([args.slot] if args.slot else sorted(SLOTS)):
+        try:
+            maak_slot(slot, args)
+        except Exception as e:  # andere video toch proberen
+            log(f"FOUT (video {slot}): {e}")
+            with open(LOG, "a", encoding="utf-8") as f:
+                traceback.print_exc(file=f)
+            fouten.append(slot)
+    if fouten:
+        sys.exit(1)
+
+
+def maak_slot(slot, args):
+    publiceer, met_shorts = SLOTS[slot]
     vandaag = dt.date.today().isoformat()
-    bestaand = sorted(PROJECTEN.glob(f"{vandaag}_*"))
+    bestaand = sorted(PROJECTEN.glob(f"{vandaag}_s{slot}_*"))
     if bestaand:  # eerdere run van vandaag afmaken
         map_ = bestaand[0]
         story = json.loads((map_ / "story.json").read_text(encoding="utf-8"))
         log(f"verder met {map_.name}")
     else:
-        log("verhaal schrijven met Claude Code")
+        log(f"video {slot}: verhaal schrijven met Claude Code")
         story = schrijf_verhaal()
         slug = re.sub(r"[^a-z0-9]+", "-", story["titel"].lower()).strip("-")[:40]
-        map_ = PROJECTEN / f"{vandaag}_{slug}"
+        map_ = PROJECTEN / f"{vandaag}_s{slot}_{slug}"
         map_.mkdir(parents=True)
         (map_ / "story.json").write_text(json.dumps(story, indent=1, ensure_ascii=False), encoding="utf-8")
         with open(ONDERWERPEN, "a", encoding="utf-8") as f:
@@ -274,7 +292,7 @@ def main():
     staat_pad = map_ / "geupload.json"
     staat = json.loads(staat_pad.read_text()) if staat_pad.exists() else {}
     if staat.get("klaar"):
-        log("vandaag al geupload, klaar")
+        log(f"video {slot} van vandaag al geupload")
         return
 
     naam = re.sub(r"[^\w-]+", "_", story.get("titel", "video")).strip("_") or "video"
@@ -286,7 +304,7 @@ def main():
     if not thumb.exists():
         log("thumbnails maken (3 stuks: 2 en 3 kun je gebruiken voor Test & compare)")
         run_stap(["maak_thumbnail.py", str(map_), "--aantal", "3", *t])
-    if not (map_ / "short2.mp4").exists():
+    if met_shorts and not (map_ / "short2.mp4").exists():
         log("Shorts maken")
         run_stap(["maak_shorts.py", str(map_), *t])
 
@@ -298,7 +316,7 @@ def main():
         staat_pad.write_text(json.dumps(staat, indent=1))
 
     if "lang" not in staat:
-        publish_at, lokaal = publicatietijd(args.publiceer)
+        publish_at, lokaal = publicatietijd(publiceer)
         log(f"lange video uploaden, publiek om {lokaal:%H:%M}")
         staat["lang"] = upload(video, story["youtube"], publish_at, thumb)
         staat["lang_publiek"] = publish_at
@@ -309,7 +327,7 @@ def main():
             log(f"playlist mislukt: {e}")
 
     link = f"https://youtu.be/{staat['lang']}"
-    for nr, (dagen, tijd) in enumerate(SHORT_TIJDEN, 1):
+    for nr, (dagen, tijd) in enumerate(SHORT_TIJDEN if met_shorts else [], 1):
         sleutel, pad = f"short{nr}", map_ / f"short{nr}.mp4"
         if sleutel in staat or not pad.exists():
             continue
@@ -327,7 +345,7 @@ def main():
     staat["klaar"] = True
     bewaar()
     opruimen(map_)
-    log(f"klaar: {link} (publiek om {args.publiceer}) + 2 Shorts")
+    log(f"video {slot} klaar: {link} (publiek om {publiceer})" + (" + 2 Shorts" if met_shorts else ""))
 
 
 if __name__ == "__main__":
