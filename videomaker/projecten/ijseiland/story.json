@@ -9,6 +9,11 @@
  "stem": "en-US-AndrewNeural",
  "tempo": "+5%",
  "seed": 777,
+ "thumbnail": {
+  "beeld": "Jay standing on the edge of a snowy cliff facing a huge roaring polar bear up close, a frozen rusty ship stuck in the ice behind, raging blizzard, Nora and Otto behind Jay looking terrified, low camera angle",
+  "regel1": "100 DAYS",
+  "regel2": "FROZEN ISLAND"
+ },
  "scenes": [
   {
    "tekst": "You have *100 days* to survive on a *frozen island* in the Arctic.",
