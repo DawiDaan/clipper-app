@@ -83,7 +83,7 @@ def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
         if not p:
             continue
         r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
-                          json={"prompt": p[:2000], "steps": 4})
+                          json={"prompt": p[:2000], "steps": 8})
         if r.ok:
             pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
             return True
