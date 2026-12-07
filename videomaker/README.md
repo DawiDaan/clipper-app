@@ -35,3 +35,18 @@ Alles gratis:
 ## Tijd
 - ±120 beelden via Cloudflare: ±5–10 min. Gratis tegoed is per dag: 1 lange video per dag.
 - Montage: paar minuten.
+
+## Elke dag automatisch (10:05 maken, 16:30 publiceren)
+Eenmalig:
+1. `pip install -r requirements.txt`
+2. Claude Code: `npm install -g @anthropic-ai/claude-code`, dan één keer `claude` en inloggen.
+3. Kopieer `client_secret.json` van je clipper-uploader naar deze map.
+4. `python youtube_login.py` → kies het **nieuwe kanaal**.
+5. Test zonder upload: `python dagelijks.py --geen-upload`
+6. Taak installeren: `powershell -ExecutionPolicy Bypass -File installeer_taak.ps1`
+
+Daarna:
+- Elke dag 10:05: nieuw verhaal → video → thumbnail → upload (privé, publiek om 16:30).
+- Wat er gebeurde: `logboek.txt`. Gebruikte onderwerpen: `onderwerpen.txt`.
+- Mislukt? Draai `python dagelijks.py`; hij gaat verder waar hij stopte.
+- Stoppen: `Unregister-ScheduledTask "Videomaker dagelijks"`
