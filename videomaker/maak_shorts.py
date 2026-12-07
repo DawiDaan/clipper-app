@@ -6,6 +6,7 @@ Gebruik:
 Resultaat: short1.mp4, short2.mp4 in de projectmap.
 """
 import argparse
+import asyncio
 import json
 import sys
 from argparse import Namespace
@@ -16,6 +17,7 @@ import maak_video as mv
 W, H = 1080, 1920
 EIND_DUUR = 2.0
 MAX_DUUR = 55.0
+SLOT = "Full story on my channel!"
 
 
 def segmenten(story):
@@ -33,18 +35,38 @@ def segmenten(story):
     return uit
 
 
-def maak_short(map_, beelden, stukken, a, b, nr):
+def slot_stuk(story, d, nr, test):
+    """Uitgesproken slotzin, eindigt altijd met 'Full story on my channel!'."""
+    shorts = story.get("shorts") or []
+    tekst = (shorts[nr - 1].get("slotzin") if len(shorts) >= nr else "") or SLOT
+    if "full story on my channel" not in tekst.lower():
+        tekst = f"{tekst.rstrip()} {SLOT}"
+    woorden = [(w, w.strip("!.,?").lower() in ("full", "story", "channel")) for w in tekst.split()]
+    wav = d / "einde.wav"
+    tijden = []
+    if test:
+        mv.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
+                "-t", f"{0.35 * len(woorden) + 0.5:.2f}", str(wav)])
+    else:
+        mp3 = d / "einde.mp3"
+        tijden = asyncio.run(mv.tts_scene(tekst, story.get("stem", "en-US-AndrewNeural"),
+                                          story.get("tempo", "+5%"), mp3))
+        mv.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", "apad=pad_dur=0.6",
+                "-ar", "24000", "-ac", "1", str(wav)])
+    duur = mv.duur(wav)
+    if len(tijden) != len(woorden):
+        tijden = [i * (duur - 0.6) / len(woorden) for i in range(len(woorden))]
+    return {"wav": wav, "duur": duur, "woorden": woorden, "tijden": tijden}
+
+
+def maak_short(story, map_, beelden, stukken, a, b, nr, test):
     d = map_ / f"short{nr}"
     d.mkdir(exist_ok=True)
+    einde = slot_stuk(story, d, nr, test)
     sel = list(range(a, b + 1))
-    while len(sel) > 3 and sum(stukken[i]["duur"] for i in sel) + EIND_DUUR > MAX_DUUR:
-        sel.pop()
-
-    stil = d / "einde.wav"
-    mv.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
-            "-t", str(EIND_DUUR), str(stil)])
-    einde = {"wav": stil, "duur": EIND_DUUR, "tijden": [0, 0, 0, 1, 1],
-             "woorden": [("FULL", True), ("STORY", True), ("ON", False), ("MY", False), ("CHANNEL", True)]}
+    while len(sel) > 3 and sum(stukken[i]["duur"] for i in sel) + einde["duur"] > MAX_DUUR:
+        # inkorten zonder de hook (begin) of het spannende einde te verliezen
+        sel.pop(3 if a == 0 and len(sel) > 5 else 0)
     st = [stukken[i] for i in sel] + [einde]
     bl = [beelden[i] for i in sel] + [beelden[sel[-1]]]
 
@@ -85,7 +107,7 @@ def main():
 
     for nr, (begin, eind) in enumerate(segmenten(story), 1):
         print(f"  short {nr}: scènes {begin + 1}-{eind + 1}")
-        pad, duur = maak_short(map_, beelden, stukken, begin, eind, nr)
+        pad, duur = maak_short(story, map_, beelden, stukken, begin, eind, nr, args.test)
         print(f"  klaar: {pad} ({duur:.0f} s)")
 
 

@@ -42,7 +42,14 @@ THE STORY
 - Length: {min_w}-{max_w} words in total (about 8-9 minutes). Every scene is ONE sentence of 6-14 words. That means about 170-200 scenes.
 - Real tension: the opening question is the hook, then escalating danger. Every minute something unexpected happens (a twist, a betrayal, a failure, an injury, a hard choice). Mistakes have consequences. Danger must feel truly dangerous.
 - Show progress too (building, upgrading, smart solutions), so viewers feel the "day by day" growth. Mention day numbers regularly.
-- End with an exciting climax and a real CLIFFHANGER that sets up a part 2.
+- End with an exciting climax and a BRUTAL CLIFFHANGER that sets up a part 2 (see below).
+
+CLIFFHANGERS (most important part, they decide if people watch part 2 and the full video)
+- Stop at the PEAK of danger, mid-action, with the outcome completely unresolved. Never after the danger is over.
+- The last story sentence must be a shocking reveal or an impossible situation, e.g.: a trusted friend is the traitor; the rescuers are the real threat; the thing they ran from is already inside; someone they thought was dead is standing behind them; the map shows they were never on the island they thought.
+- Plant small hints earlier in the story so the final twist feels earned.
+- Bad (never do this): "And then everything changed." / "But our journey was not over yet." / a calm ending. Good: "I turned around, and Jace was holding the knife."
+- Also use mini-cliffhangers every 1-2 minutes inside the story (a sound in the dark, a missing friend, a broken tool) that pay off shortly after.
 - The VERY LAST scene must ask the viewer if they want to know what happens next, e.g. "Do you want to know what happens next? Let me know in the comments!"
 - Simple English words, short punchy sentences. Mark 1-3 key words per scene with *asterisks* (they turn yellow in the subtitles).
 
@@ -57,9 +64,9 @@ THE THUMBNAIL AND TITLE (this decides if people click)
 - "titel" (internal) also starts with "What If".
 
 THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
-- Short 1: the opening hook (start 0), must make sense on its own and end on suspense.
-- Short 2: the most intense moment of the story, ending on a cliffhanger.
-- Each gets a curiosity title (max 70 chars, no hashtags).
+- Short 1: the opening hook (start 0), must make sense on its own and END EXACTLY at a moment of extreme suspense (the danger is right there, unresolved).
+- Short 2: the most intense moment of the story, ending mid-danger on a shocking line, before the outcome is revealed.
+- Each gets a curiosity title (max 70 chars, no hashtags) and a spoken "slotzin": one short teasing line + "Full story on my channel!", e.g. "You will not believe what was inside. Full story on my channel!"
 
 THE COMMENT
 - "reactie": one short question for the viewers that invites answers, e.g. "What day would YOU have died? 💀"
@@ -72,7 +79,7 @@ JSON FORMAT (exactly these keys):
   "stem": "en-US-AndrewNeural",
   "tempo": "+5%",
   "thumbnail": {{"beeld": "extreme close-up terrified face + one huge danger behind", "regel1": "WHAT IF...", "regel2": "MAX 3 WORDS"}},
-  "shorts": [{{"start": 0, "eind": 14, "titel": "..."}}, {{"start": 0, "eind": 0, "titel": "..."}}],
+  "shorts": [{{"start": 0, "eind": 14, "titel": "...", "slotzin": "... Full story on my channel!"}}, {{"start": 0, "eind": 0, "titel": "...", "slotzin": "... Full story on my channel!"}}],
   "reactie": "question for the comments",
   "youtube": {{
     "titel": "What If ... ? (max 70 chars)",
