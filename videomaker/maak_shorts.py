@@ -13,6 +13,7 @@ from argparse import Namespace
 from pathlib import Path
 
 import maak_video as mv
+from geluid import maak_geluid, sfeer_van
 
 W, H = 1080, 1920
 EIND_DUUR = 2.0
@@ -69,13 +70,14 @@ def maak_short(story, map_, beelden, stukken, a, b, nr, test):
         sel.pop(3 if a == 0 and len(sel) > 5 else 0)
     st = [stukken[i] for i in sel] + [einde]
     bl = [beelden[i] for i in sel] + [beelden[sel[-1]]]
+    sf = [sfeer_van(story["scenes"][i]) for i in sel] + ["twist"]  # slotzin met dreun
 
     lijst, t = [], 0.0
     for k, (beeld, s) in enumerate(zip(bl, st)):
         frames = round((t + s["duur"]) * mv.FPS) - round(t * mv.FPS)
         t += s["duur"]
         clip = d / f"{k:03d}.mp4"
-        mv.maak_clip(beeld, max(frames, 1), k, W, H, clip)
+        mv.maak_clip(beeld, max(frames, 1), k, W, H, clip, sf[k])
         lijst.append(f"file '{clip.name}'")
     (d / "lijst.txt").write_text("\n".join(lijst) + "\n")
     mv.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "lijst.txt",
@@ -85,7 +87,8 @@ def maak_short(story, map_, beelden, stukken, a, b, nr, test):
     mv.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "audio.txt",
             "stem.wav"], cwd=d)
     mv.maak_ondertitels(st, d / "ondertitels.ass", W, H, True)
-    mv.run(["ffmpeg", "-y", "-v", "error", "-i", "beeld.mp4", "-i", "stem.wav", "-vf", "ass=ondertitels.ass",
+    maak_geluid(d / "stem.wav", sf, [x["duur"] for x in st], d / "geluid", f"short{nr}", d / "mix.wav")
+    mv.run(["ffmpeg", "-y", "-v", "error", "-i", "beeld.mp4", "-i", "mix.wav", "-vf", "ass=ondertitels.ass",
             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
             "-shortest", f"../short{nr}.mp4"], cwd=d)
     return map_ / f"short{nr}.mp4", t

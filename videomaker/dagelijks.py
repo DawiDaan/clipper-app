@@ -61,6 +61,10 @@ THE IMAGES ("beeld", English)
 - Dangerous moments must LOOK dangerous: dark, red/orange glow, huge threatening creature or disaster close to the camera, terrified faces, dramatic sky.
 - Calm moments: warm light, cozy, satisfying details. No text or letters in images. Nothing gory.
 
+THE MOOD ("sfeer" per scene, drives music, sound effects and camera movement)
+- "calm": building, eating, resting, small wins. "tense": suspense, danger approaching, sounds in the dark.
+- "action": running, fighting, disasters happening right now. "twist": the exact sentence of a shocking reveal or sudden event (use sparingly, max ~10 per story; the final cliffhanger line is always "twist").
+
 THE THUMBNAIL AND TITLE (this decides if people click)
 - Thumbnail image: extreme close-up of the main character's TERRIFIED face in the foreground, with ONE huge, clear danger right behind (giant creature, wall of lava, tsunami...). Strong colors, low angle. Text: regel1 "WHAT IF...", regel2 max 3 words.
 - YouTube title: MUST start with "What If", e.g. "What If You Were Stranded on a Volcano Island for 100 Days?". Max 70 characters, max 1 emoji.
@@ -89,7 +93,7 @@ JSON FORMAT (exactly these keys):
     "beschrijving": "3 short exciting paragraphs + a question for the comments + 'Subscribe for part 2!' + 5 hashtags",
     "tags": ["15 relevant tags"]
   }},
-  "scenes": [{{"tekst": "sentence with *keyword*", "beeld": "image description"}}]
+  "scenes": [{{"tekst": "sentence with *keyword*", "beeld": "image description", "sfeer": "calm|tense|action|twist"}}]
 }}"""
 
 

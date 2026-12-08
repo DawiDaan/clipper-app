@@ -5,3 +5,9 @@ token_youtube.json
 logboek.txt
 onderwerpen.txt
 playlist.txt
+vergelijking/
+effecten/_auto/
+muziek/**/*.mp3
+muziek/**/*.wav
+effecten/**/*.mp3
+effecten/**/*.wav

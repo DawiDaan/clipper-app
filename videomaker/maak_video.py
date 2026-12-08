@@ -75,24 +75,56 @@ def opnieuw(functie, *a):
     return False
 
 
-def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
+STANDAARD_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+
+
+def cloudflare_aanvraag(model, prompt, s, w=1344, h=768):
+    """Eén aanvraag naar Cloudflare Workers AI. Geeft (status, bytes of None, tekst)."""
     import requests
-    url = (f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}"
-           "/ai/run/@cf/black-forest-labs/flux-1-schnell")
+    url = f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}/ai/run/{model}"
+    kop = {"Authorization": f"Bearer {s['cloudflare_token']}"}
+    if "flux-1-schnell" in model:
+        varianten = [("json", {"prompt": prompt[:2000], "steps": 8})]
+    else:  # andere modellen: eerst met formaat, dan zonder, dan als formulier
+        varianten = [("json", {"prompt": prompt[:2000], "width": w, "height": h}),
+                     ("json", {"prompt": prompt[:2000]}),
+                     ("form", {"prompt": prompt[:2000], "width": str(w), "height": str(h)})]
+    r = None
+    for soort, data in varianten:
+        if soort == "json":
+            r = requests.post(url, timeout=240, headers=kop, json=data)
+        else:
+            r = requests.post(url, timeout=240, headers=kop, files={k: (None, v) for k, v in data.items()})
+        ondersteund = not (r.status_code == 400 and ("properties" in r.text or "multipart" in r.text.lower()
+                                                     or "required" in r.text.lower()))
+        if ondersteund:
+            break
+    if r.ok and r.headers.get("content-type", "").startswith("image"):
+        return 200, r.content, ""
+    if r.ok:
+        res = r.json().get("result", r.json())
+        img = res.get("image") if isinstance(res, dict) else None
+        if img:
+            return 200, base64.b64decode(img), ""
+        return 500, None, f"geen beeld in antwoord: {r.text[:160]}"
+    return r.status_code, None, r.text[:300]
+
+
+def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
+    model = s.get("cloudflare_model") or STANDAARD_MODEL
     for p in [prompt, veilig]:
         if not p:
             continue
-        r = requests.post(url, timeout=180, headers={"Authorization": f"Bearer {s['cloudflare_token']}"},
-                          json={"prompt": p[:2000], "steps": 8})
-        if r.ok:
-            pad.write_bytes(base64.b64decode(r.json()["result"]["image"]))
+        status, data, tekst = cloudflare_aanvraag(model, p, s)
+        if data:
+            pad.write_bytes(data)
             return True
-        print(f"    status {r.status_code}: {r.text[:160]}")
-        if r.status_code in (401, 403):
+        print(f"    status {status}: {tekst[:160]}")
+        if status in (401, 403):
             sys.exit("Cloudflare-sleutel klopt niet. Controleer sleutels.json.")
-        if r.status_code == 429 and "daily" in r.text:
+        if status == 429 and "daily" in tekst:
             sys.exit("Gratis dagtegoed op. Draai na 01:00 hetzelfde commando opnieuw; klaar werk blijft bewaard.")
-        if r.status_code != 400:
+        if status != 400:
             return False  # tijdelijk probleem: opnieuw proberen
         print("    geweigerd door filter, probeer eenvoudiger prompt")
     raise Geweigerd()
@@ -269,21 +301,29 @@ def maak_ondertitels(stukken, pad, w, h, staand):
 
 # ---------- montage ----------
 
-def maak_clip(beeld, frames, i, w, h, uit):
-    z = 0.10  # 10% zoom per scène
-    beweging = i % 4
-    if beweging == 0:    # inzoomen op midden
-        zoom = f"1+{z}*on/{frames}"
-        x, y = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif beweging == 1:  # uitzoomen
-        zoom = f"1+{z}-{z}*on/{frames}"
-        x, y = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif beweging == 2:  # schuiven naar rechts
-        zoom = f"1+{z}"
-        x, y = f"(iw-iw/zoom)*on/{frames}", "ih/2-(ih/zoom/2)"
-    else:                # schuiven naar links
-        zoom = f"1+{z}"
-        x, y = f"(iw-iw/zoom)*(1-on/{frames})", "ih/2-(ih/zoom/2)"
+def maak_clip(beeld, frames, i, w, h, uit, sfeer="tense"):
+    """Beweging per sfeer: calm = langzaam, tense = normaal, action = snel + trillen, twist = klap-zoom + schok."""
+    z = {"calm": 0.06, "tense": 0.10, "action": 0.16, "twist": 0.18}.get(sfeer, 0.10)
+    midden_x, midden_y = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    if sfeer == "twist":
+        stoot = round(0.35 * FPS)
+        zoom = f"1+{z}*min(on/{stoot},1)"
+        x = f"{midden_x}+14*sin(on*2.9)*exp(-on/10)"
+        y = f"{midden_y}+10*cos(on*3.3)*exp(-on/10)"
+    else:
+        beweging = i % 4
+        if beweging == 0:    # inzoomen op midden
+            zoom, x, y = f"1+{z}*on/{frames}", midden_x, midden_y
+        elif beweging == 1:  # uitzoomen
+            zoom, x, y = f"1+{z}-{z}*on/{frames}", midden_x, midden_y
+        elif beweging == 2:  # schuiven naar rechts
+            zoom, x, y = f"1+{z}", f"(iw-iw/zoom)*on/{frames}", midden_y
+        else:                # schuiven naar links
+            zoom, x, y = f"1+{z}", f"(iw-iw/zoom)*(1-on/{frames})", midden_y
+        if sfeer == "action":  # trillende camera
+            zoom = f"max({zoom},1.06)"
+            x = f"{x}+7*sin(on*2.1)"
+            y = f"{y}+5*cos(on*2.7)"
     vf = (f"scale={w * 2}:{h * 2}:force_original_aspect_ratio=increase,crop={w * 2}:{h * 2},"
           f"zoompan=z='{zoom}':x='{x}':y='{y}':d={frames}:s={w}x{h}:fps={FPS},format=yuv420p")
     run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(beeld), "-vf", vf,
@@ -294,13 +334,15 @@ def monteer(story, map_, beelden, stukken, w, h, staand, uitnaam):
     clips = map_ / "clips"
     clips.mkdir(exist_ok=True)
     lijst, t = [], 0.0
+    from geluid import sfeer_van
+    sferen = [sfeer_van(sc) for sc in story["scenes"]]
     for i, (beeld, s) in enumerate(zip(beelden, stukken)):
         frames = round((t + s["duur"]) * FPS) - round(t * FPS)
         t += s["duur"]
-        clip = clips / f"{i + 1:04d}_{w}x{h}_{frames}.mp4"
+        clip = clips / f"{i + 1:04d}_{w}x{h}_{frames}_{sferen[i]}.mp4"
         if not clip.exists() or clip.stat().st_mtime < Path(beeld).stat().st_mtime:
             print(f"  clip {i + 1}/{len(beelden)}")
-            maak_clip(beeld, max(frames, 1), i, w, h, clip)
+            maak_clip(beeld, max(frames, 1), i, w, h, clip, sferen[i])
         lijst.append(f"file '{clip.name}'")
     (clips / "lijst.txt").write_text("\n".join(lijst) + "\n")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "lijst.txt",
@@ -312,14 +354,11 @@ def monteer(story, map_, beelden, stukken, w, h, staand, uitnaam):
 
     maak_ondertitels(stukken, map_ / "ondertitels.ass", w, h, staand)
 
-    muziek = next((p for p in [map_ / "muziek.mp3", map_.parent / "muziek.mp3"] if p.exists()), None)
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", "beeld.mp4", "-i", "stem.wav"]
-    if muziek:
-        cmd += ["-stream_loop", "-1", "-i", str(muziek.resolve()), "-filter_complex",
-                "[2:a]volume=0.12[m];[1:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]",
-                "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd += ["-map", "0:v", "-map", "1:a"]
+    from geluid import maak_geluid
+    print("  muziek en effecten")
+    maak_geluid(map_ / "stem.wav", sferen, [s["duur"] for s in stukken], map_ / "geluid",
+                story.get("titel", ""), map_ / "mix.wav")
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", "beeld.mp4", "-i", "mix.wav", "-map", "0:v", "-map", "1:a"]
     cmd += ["-vf", "ass=ondertitels.ass", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
             "-c:a", "aac", "-b:a", "192k", "-shortest", uitnaam]
     run(cmd, cwd=map_)
