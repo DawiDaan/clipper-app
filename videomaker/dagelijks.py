@@ -5,7 +5,7 @@ Gebruik:
     python dagelijks.py --geen-upload    # alles behalve uploaden
     python dagelijks.py --slot 2         # alleen de 2e video van vandaag
     python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
-Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts, 2 = 18:00 zonder Shorts.
+Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts (vrij onderwerp), 2 = 18:00 zonder Shorts (zombies).
 De geplande taken (installeer_taak.ps1): 10:05 de run, 18:20 en 20:20 de reacties.
 """
 import argparse
@@ -25,6 +25,15 @@ LOG = HIER / "logboek.txt"
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
 # per dag 2 video's: (publicatietijd, met Shorts?)
 SLOTS = {1: ("20:00", True), 2: ("18:00", False)}
+# thema per video (leeg = vrij onderwerp)
+THEMA = {1: "", 2: "zombies"}
+THEMA_TEKST = {
+    "zombies": ("THEME FOR THIS STORY: ZOMBIE APOCALYPSE. Every zombie story must feel new: a different place "
+                "(e.g. cruise ship, hospital, school, mall, prison, plane, snowy town, island, skyscraper), "
+                "a different twist on the zombies (fast, smart, hiding, mutating, only active at night, ...) "
+                "and a different main goal. Zombies must be scary but cartoon-style, nothing gory. "
+                "Title example: \"What If a Zombie Outbreak Started on Your Cruise Ship?\""),
+}
 SHORT_TIJDEN = [(0, "21:00"), (1, "18:00")]  # (dagen later, tijd) per Short
 PLAYLIST = "100 Days Survival Stories"
 
@@ -135,13 +144,14 @@ def controleer(story):
     return None
 
 
-def schrijf_verhaal():
+def schrijf_verhaal(thema=""):
     claude = shutil.which("claude")
     if not claude:
         raise RuntimeError("Claude Code niet gevonden. Installeer: npm install -g @anthropic-ai/claude-code, "
                            "en log één keer in met: claude")
     gebruikt = ONDERWERPEN.read_text(encoding="utf-8").strip() if ONDERWERPEN.exists() else ""
-    prompt = VERHAAL_PROMPT.format(gebruikt=gebruikt or "(none yet)", min_w=MIN_WOORDEN,
+    extra_thema = THEMA_TEKST.get(thema, "")
+    prompt = (extra_thema + "\n\n" if extra_thema else "") + VERHAAL_PROMPT.format(gebruikt=gebruikt or "(none yet)", min_w=MIN_WOORDEN,
                                    max_w=MAX_WOORDEN, stijl=STIJL)
     fout = ""
     for poging in range(3):
@@ -283,7 +293,7 @@ def maak_slot(slot, args):
         log(f"verder met {map_.name}")
     else:
         log(f"video {slot}: verhaal schrijven met Claude Code")
-        story = schrijf_verhaal()
+        story = schrijf_verhaal(THEMA.get(slot, ""))
         slug = re.sub(r"[^a-z0-9]+", "-", story["titel"].lower()).strip("-")[:40]
         map_ = PROJECTEN / f"{vandaag}_s{slot}_{slug}"
         map_.mkdir(parents=True)
