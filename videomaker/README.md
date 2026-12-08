@@ -56,13 +56,6 @@ Handig:
 - Thumbnail testen: `thumbnail_2.jpg` en `thumbnail_3.jpg` in YouTube Studio → Test & compare.
 - Stoppen: `Unregister-ScheduledTask "Videomaker dagelijks"` en `Unregister-ScheduledTask "Videomaker reacties"`
 
-## Muziek en effecten
-- Download gratis muziek uit **YouTube Studio → Audiobibliotheek** (mp3) en zet ze in:
-  - `muziek/rustig` (bouwen, rust), `muziek/spannend` (dreiging), `muziek/actie` (achtervolging, ramp)
-  - 3 tot 5 nummers per map is genoeg. Het script kiest en wisselt zelf.
-- Effecten (optioneel): `effecten/dreun` (bij twists) en `effecten/whoosh` (bij actie). Leeg = ingebouwde effecten.
-- Muziek wordt automatisch zachter als de stem praat.
-
 ## Beter beeldmodel kiezen
 - `python vergelijk_modellen.py` → bekijk `vergelijking/overzicht.jpg`.
 - Zet het mooiste in `sleutels.json`: `"cloudflare_model": "@cf/leonardo/lucid-origin"` (voorbeeld).

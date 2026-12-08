@@ -15,6 +15,7 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 MUZIEK = HIER / "muziek"
 EFFECTEN = HIER / "effecten"
+AAN = False  # muziek en effecten uitgezet op verzoek; True = weer aan
 MAP_MUZIEK = {"calm": "rustig", "tense": "spannend", "action": "actie", "twist": "spannend"}
 MAP_EFFECT = {"twist": "dreun", "action": "whoosh"}
 MIN_BLOK = 20.0       # muziek wisselt niet vaker dan om de 20 s
@@ -100,6 +101,9 @@ def _muziekbed(sferen, duren, werk, rnd):
 def maak_geluid(stem_wav, sferen, duren, werk, seed, uit):
     """Mixt stem + muziek + effecten naar `uit` (wav). Zonder muziek/effecten: alleen de stem."""
     werk.mkdir(parents=True, exist_ok=True)
+    if not AAN:  # alleen de stem
+        _run(["ffmpeg", "-y", "-v", "error", "-i", str(stem_wav), *AUDIO, str(uit)])
+        return uit
     rnd = random.Random(seed)
     bed = _muziekbed(sferen, duren, werk, rnd)
 
