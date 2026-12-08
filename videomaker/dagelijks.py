@@ -5,7 +5,7 @@ Gebruik:
     python dagelijks.py --geen-upload    # alles behalve uploaden
     python dagelijks.py --slot 2         # alleen de 2e video van vandaag
     python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
-Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts (vrij onderwerp), 2 = 18:00 zonder Shorts (zombies).
+Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts, 2 = 18:00 zonder Shorts (om de 3 dagen een zombieverhaal).
 De geplande taken (installeer_taak.ps1): 10:05 de run, 18:20 en 20:20 de reacties.
 """
 import argparse
@@ -25,8 +25,8 @@ LOG = HIER / "logboek.txt"
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
 # per dag 2 video's: (publicatietijd, met Shorts?)
 SLOTS = {1: ("20:00", True), 2: ("18:00", False)}
-# thema per video (leeg = vrij onderwerp)
-THEMA = {1: "", 2: "zombies"}
+# af en toe een zombievideo: video 2 om de ZOMBIE_ELKE dagen, anders vrij onderwerp
+ZOMBIE_ELKE = 3
 THEMA_TEKST = {
     "zombies": ("THEME FOR THIS STORY: ZOMBIE APOCALYPSE. Every zombie story must feel new: a different place "
                 "(e.g. cruise ship, hospital, school, mall, prison, plane, snowy town, island, skyscraper), "
@@ -293,7 +293,8 @@ def maak_slot(slot, args):
         log(f"verder met {map_.name}")
     else:
         log(f"video {slot}: verhaal schrijven met Claude Code")
-        story = schrijf_verhaal(THEMA.get(slot, ""))
+        zombie = slot == 2 and dt.date.today().toordinal() % ZOMBIE_ELKE == 0
+        story = schrijf_verhaal("zombies" if zombie else "")
         slug = re.sub(r"[^a-z0-9]+", "-", story["titel"].lower()).strip("-")[:40]
         map_ = PROJECTEN / f"{vandaag}_s{slot}_{slug}"
         map_.mkdir(parents=True)
