@@ -21,7 +21,26 @@ MAX_DUUR = 55.0
 SLOT = "Full story on my channel!"
 
 
+SPANNEND = ("twist", "action")
+
+
+def _sfeer(story, i):
+    return str(story["scenes"][i].get("sfeer", "")).lower()
+
+
+def _naar_spannend_einde(story, b, n):
+    """Schuif het einde naar de dichtstbijzijnde twist/action-scène (max 4 scènes verder of terug)."""
+    if _sfeer(story, b) in SPANNEND:
+        return b
+    for stap in range(1, 5):
+        for kandidaat in (b + stap, b - stap):
+            if 0 < kandidaat < n - 1 and _sfeer(story, kandidaat) in SPANNEND:
+                return kandidaat
+    return b
+
+
 def segmenten(story):
+    """2 Shorts op spannende momenten; eindigen altijd op een twist/action-scène als die er is."""
     n = len(story["scenes"])
     uit = []
     for s in story.get("shorts", [])[:2]:
@@ -29,11 +48,21 @@ def segmenten(story):
             a, b = int(s["start"]), int(s["eind"])
         except (KeyError, ValueError, TypeError):
             continue
-        if 0 <= a < b < n:
-            uit.append((a, b))
+        if 0 <= a < b < n - 1:
+            b = _naar_spannend_einde(story, b, n)
+            a = min(a, b - 8)  # minstens ±9 scènes zodat het verhaal te volgen is
+            uit.append((max(a, 0), b))
+    if len(uit) < 2:  # zelf de spannendste momenten zoeken: twists, verspreid over het verhaal
+        twists = [i for i in range(15, n - 2) if _sfeer(story, i) == "twist"]
+        twists = twists or [i for i in range(15, n - 2) if _sfeer(story, i) == "action"]
+        for t in twists:
+            if all(abs(t - b) > 25 for _, b in uit):
+                uit.append((max(t - 12, 0), t))
+            if len(uit) == 2:
+                break
     if not uit:
-        uit = [(0, min(14, n - 1)), (n // 2, min(n // 2 + 14, n - 1))]
-    return uit
+        uit = [(n // 3 - 12, n // 3), (2 * n // 3 - 12, 2 * n // 3)]
+    return uit[:2]
 
 
 def slot_stuk(story, d, nr, test):
@@ -67,7 +96,7 @@ def maak_short(story, map_, beelden, stukken, a, b, nr, test):
     sel = list(range(a, b + 1))
     while len(sel) > 3 and sum(stukken[i]["duur"] for i in sel) + einde["duur"] > MAX_DUUR:
         # inkorten zonder de hook (begin) of het spannende einde te verliezen
-        sel.pop(3 if a == 0 and len(sel) > 5 else 0)
+        sel.pop(0)  # van voren inkorten: het spannende einde blijft
     st = [stukken[i] for i in sel] + [einde]
     bl = [beelden[i] for i in sel] + [beelden[sel[-1]]]
     sf = [sfeer_van(story["scenes"][i]) for i in sel] + ["twist"]  # slotzin met dreun

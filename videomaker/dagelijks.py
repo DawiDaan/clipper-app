@@ -5,7 +5,7 @@ Gebruik:
     python dagelijks.py --geen-upload    # alles behalve uploaden
     python dagelijks.py --slot 2         # alleen de 2e video van vandaag
     python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
-Per dag 2 video's (SLOTS): 1 = 20:00 met 2 Shorts, 2 = 18:00 zonder Shorts (om de 3 dagen een zombieverhaal).
+Per dag 2 video's (SLOTS): 1 = 20:00 normaal onderwerp met 2 Shorts, 2 = 18:00 zombieverhaal zonder Shorts.
 De geplande taken (installeer_taak.ps1): 10:05 de run, 18:20 en 20:20 de reacties.
 """
 import argparse
@@ -25,8 +25,8 @@ LOG = HIER / "logboek.txt"
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
 # per dag 2 video's: (publicatietijd, met Shorts?)
 SLOTS = {1: ("20:00", True), 2: ("18:00", False)}
-# af en toe een zombievideo: video 2 om de ZOMBIE_ELKE dagen, anders vrij onderwerp
-ZOMBIE_ELKE = 3
+# video 2 is elke dag een zombieverhaal, video 1 een normaal onderwerp
+ZOMBIE_ELKE = 1
 THEMA_TEKST = {
     "zombies": ("THEME FOR THIS STORY: ZOMBIE APOCALYPSE. Every zombie story must feel new: a different place "
                 "(e.g. cruise ship, hospital, school, mall, prison, plane, snowy town, island, skyscraper), "
@@ -80,8 +80,9 @@ THE THUMBNAIL AND TITLE (this decides if people click)
 - "titel" (internal) also starts with "What If".
 
 THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
-- Short 1: the opening hook (start 0), must make sense on its own and END EXACTLY at a moment of extreme suspense (the danger is right there, unresolved).
-- Short 2: the most intense moment of the story, ending mid-danger on a shocking line, before the outcome is revealed.
+- Pick the 2 MOST EXCITING moments of the story (NOT the opening, NOT the final cliffhanger): e.g. an attack, a chase, a disaster, a betrayal.
+- Each short starts 1-2 scenes before the danger becomes clear (so it makes sense on its own) and ENDS EXACTLY on the scariest/most shocking line (a scene with sfeer "twist" or "action"), before the outcome is revealed.
+- The two shorts must not overlap and should be far apart in the story.
 - Each gets a curiosity title (max 70 chars, no hashtags) and a spoken "slotzin": one short teasing line + "Full story on my channel!", e.g. "You will not believe what was inside. Full story on my channel!"
 
 THE COMMENT
