@@ -127,6 +127,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("map")
     p.add_argument("--test", action="store_true")
+    p.add_argument("--aantal", type=int, default=2)
     args = p.parse_args()
     map_ = Path(args.map)
     story = json.loads((map_ / "story.json").read_text(encoding="utf-8"))
@@ -137,7 +138,7 @@ def main():
     beelden = mv.maak_beelden(story, map_, a, 1344, 768)  # al gemaakt: wordt hergebruikt
     stukken = mv.maak_stem(story, map_, a)
 
-    for nr, (begin, eind) in enumerate(segmenten(story), 1):
+    for nr, (begin, eind) in enumerate(segmenten(story)[:args.aantal], 1):
         print(f"  short {nr}: scènes {begin + 1}-{eind + 1}")
         pad, duur = maak_short(story, map_, beelden, stukken, begin, eind, nr, args.test)
         print(f"  klaar: {pad} ({duur:.0f} s)")

@@ -5,7 +5,7 @@ Gebruik:
     python dagelijks.py --geen-upload    # alles behalve uploaden
     python dagelijks.py --slot 2         # alleen de 2e video van vandaag
     python dagelijks.py --reacties       # reactie plaatsen onder video's die net publiek zijn
-Per dag 2 video's (SLOTS): 1 = 20:00 normaal onderwerp met 2 Shorts, 2 = 18:00 zombieverhaal zonder Shorts.
+Per dag 2 video's (SLOTS): 1 = 20:00 normaal onderwerp, 2 = 18:00 zombieverhaal; elk 1 Short (21:00 en 19:00).
 De geplande taken (installeer_taak.ps1): 10:05 de run, 18:20 en 20:20 de reacties.
 """
 import argparse
@@ -24,7 +24,7 @@ ONDERWERPEN = HIER / "onderwerpen.txt"
 LOG = HIER / "logboek.txt"
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
 # per dag 2 video's: (publicatietijd, met Shorts?)
-SLOTS = {1: ("20:00", True), 2: ("18:00", False)}
+SLOTS = {1: ("20:00", True), 2: ("18:00", True)}
 # video 2 is elke dag een zombieverhaal, video 1 een normaal onderwerp
 ZOMBIE_ELKE = 1
 THEMA_TEKST = {
@@ -34,7 +34,7 @@ THEMA_TEKST = {
                 "and a different main goal. Zombies must be scary but cartoon-style, nothing gory. "
                 "Title example: \"What If a Zombie Outbreak Started on Your Cruise Ship?\""),
 }
-SHORT_TIJDEN = [(0, "21:00"), (1, "18:00")]  # (dagen later, tijd) per Short
+SHORT_TIJD = {1: (0, "21:00"), 2: (0, "19:00")}  # per video 1 Short: (dagen later, tijd)
 PLAYLIST = "100 Days Survival Stories"
 
 STIJL = ("2D cartoon illustration, stick figure characters with big round white heads and thin black "
@@ -82,7 +82,7 @@ THE THUMBNAIL AND TITLE (this decides if people click)
 THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
 - Pick the 2 MOST EXCITING moments of the story (NOT the opening, NOT the final cliffhanger): e.g. an attack, a chase, a disaster, a betrayal.
 - Each short starts 1-2 scenes before the danger becomes clear (so it makes sense on its own) and ENDS EXACTLY on the scariest/most shocking line (a scene with sfeer "twist" or "action"), before the outcome is revealed.
-- The two shorts must not overlap and should be far apart in the story.
+- The two shorts must not overlap and should be far apart in the story. Put the MOST exciting one first (only the first may be used).
 - Each gets a curiosity title (max 70 chars, no hashtags) and a spoken "slotzin": one short teasing line + "Full story on my channel!", e.g. "You will not believe what was inside. Full story on my channel!"
 
 THE COMMENT
@@ -320,9 +320,9 @@ def maak_slot(slot, args):
     if not thumb.exists():
         log("thumbnails maken (3 stuks: 2 en 3 kun je gebruiken voor Test & compare)")
         run_stap(["maak_thumbnail.py", str(map_), "--aantal", "3", *t])
-    if met_shorts and not (map_ / "short2.mp4").exists():
+    if met_shorts and not (map_ / "short1.mp4").exists():
         log("Shorts maken")
-        run_stap(["maak_shorts.py", str(map_), *t])
+        run_stap(["maak_shorts.py", str(map_), "--aantal", "1", *t])
 
     if args.geen_upload:
         log(f"klaar zonder upload: {map_}")
@@ -343,7 +343,7 @@ def maak_slot(slot, args):
             log(f"playlist mislukt: {e}")
 
     link = f"https://youtu.be/{staat['lang']}"
-    for nr, (dagen, tijd) in enumerate(SHORT_TIJDEN if met_shorts else [], 1):
+    for nr, (dagen, tijd) in enumerate([SHORT_TIJD[slot]] if met_shorts else [], 1):
         sleutel, pad = f"short{nr}", map_ / f"short{nr}.mp4"
         if sleutel in staat or not pad.exists():
             continue
@@ -361,7 +361,7 @@ def maak_slot(slot, args):
     staat["klaar"] = True
     bewaar()
     opruimen(map_)
-    log(f"video {slot} klaar: {link} (publiek om {publiceer})" + (" + 2 Shorts" if met_shorts else ""))
+    log(f"video {slot} klaar: {link} (publiek om {publiceer})" + (" + 1 Short" if met_shorts else ""))
 
 
 if __name__ == "__main__":

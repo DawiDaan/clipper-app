@@ -38,9 +38,9 @@ Alles gratis:
 
 ## Elke dag automatisch
 Wat er gebeurt:
-- 10:05: Claude schrijft 2 nieuwe verhalen (±8-9 min) → 2 video's met elk 3 thumbnails; video 1 ook 2 Shorts.
+- 10:05: Claude schrijft 2 nieuwe verhalen (±8-9 min) → 2 video's (normaal + zombie) met elk 3 thumbnails en 1 Short.
 - Upload: video 2 publiek om 18:00, video 1 om 20:00 (met thumbnail, in playlist "100 Days Survival Stories").
-- Short 1 publiek om 21:00, Short 2 de volgende dag om 18:00 (met link naar de lange video).
+- Elke video 1 Short: zombie-Short om 19:00, normale Short om 21:00 (met link naar de lange video).
 - 18:20 en 20:20: reactie met een vraag onder de lange video's (vastzetten kan alleen zelf in YouTube Studio).
 
 Eenmalig:
