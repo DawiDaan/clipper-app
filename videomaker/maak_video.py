@@ -209,7 +209,7 @@ def woorden_van(tekst):
     return uit
 
 
-async def tts_scene(tekst, stem, tempo, mp3):
+async def tts_scene(tekst, stem, tempo, mp3, volledig=False):
     import edge_tts
     comm = edge_tts.Communicate(tekst, stem, rate=tempo, boundary="WordBoundary")
     tijden = []
@@ -218,17 +218,18 @@ async def tts_scene(tekst, stem, tempo, mp3):
             if c["type"] == "audio":
                 f.write(c["data"])
             elif c["type"] == "WordBoundary":
-                tijden.append(c["offset"] / 1e7)
+                tijden.append((c["offset"] / 1e7, c["duration"] / 1e7, c["text"]) if volledig
+                              else c["offset"] / 1e7)
     return tijden
 
 
-def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10):
+def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10, volledig=False):
     """Microsoft knipt de verbinding soms af bij veel aanvragen: wacht steeds langer en probeer opnieuw."""
     for poging in range(pogingen):
         try:
-            tijden = asyncio.run(tts_scene(tekst, stem, tempo, mp3))
+            tijden = asyncio.run(tts_scene(tekst, stem, tempo, mp3, volledig))
             if mp3.exists() and mp3.stat().st_size > 0:
-                time.sleep(0.7)  # rustig aan, minder kans op blokkade
+                time.sleep(2)  # rustig aan, minder kans op blokkade
                 return tijden
             raise RuntimeError("lege audio")
         except Exception as e:
@@ -238,11 +239,91 @@ def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10):
     sys.exit("Stem maken mislukt. Draai opnieuw; klaar werk blijft bewaard.")
 
 
+SCENES_PER_AANVRAAG = 10
+
+
+def _letters(tekst):
+    return re.sub(r"[^a-z0-9]", "", tekst.lower())
+
+
+def stem_blok(scenes, nummers, audio, stem, tempo):
+    """Spreekt meerdere scenes in 1 aanvraag in (veel minder kans op blokkade) en knipt
+    het geluid per scene op de woordtijden. Geeft False als het knippen niet klopt."""
+    teksten = [" ".join(w for w, _ in woorden_van(scenes[i]["tekst"])) for i in nummers]
+    mp3, heel = audio / "blok.mp3", audio / "blok.wav"
+    grenzen = tts_met_pogingen(" ".join(teksten), stem, tempo, mp3, volledig=True)
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-ar", "24000", "-ac", "1", str(heel)])
+    mp3.unlink()
+    # letterpositie waar elk woord van Microsoft begint
+    pos, starts = 0, []
+    for _, _, t in grenzen:
+        starts.append(pos)
+        pos += len(_letters(t))
+    totaal = sum(len(_letters(t)) for t in teksten)
+    if not grenzen or abs(pos - totaal) > max(3, totaal * 0.03):
+        heel.unlink()
+        return False
+
+    def woord_op(letterpos):  # index van het Microsoft-woord dat deze letter bevat
+        k = 0
+        while k + 1 < len(starts) and starts[k + 1] <= letterpos:
+            k += 1
+        return k
+
+    scene_start, eerste, p = [], [], 0
+    for t in teksten:
+        scene_start.append(p)
+        eerste.append(woord_op(p))
+        p += len(_letters(t))
+    if len(set(eerste)) != len(eerste):
+        heel.unlink()
+        return False
+    lengte = duur(heel)
+    knip = [0.0]
+    for k in range(1, len(nummers)):
+        vorige = grenzen[eerste[k] - 1]
+        knip.append((vorige[0] + vorige[1] + grenzen[eerste[k]][0]) / 2)
+    knip.append(lengte)
+    for k, i in enumerate(nummers):
+        wav, tijd_json = audio / f"{i + 1:04d}.wav", audio / f"{i + 1:04d}.json"
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(heel), "-ss", f"{knip[k]:.3f}",
+             "-to", f"{knip[k + 1]:.3f}", "-ar", "24000", "-ac", "1", str(wav)])
+        lp, tijden = scene_start[k], []
+        for w, _ in woorden_van(scenes[i]["tekst"]):
+            if not _letters(w) and tijden:  # los leesteken: zelfde tijd als vorig woord
+                tijden.append(tijden[-1])
+                continue
+            tijden.append(max(0.0, round(grenzen[woord_op(lp)][0] - knip[k], 3)))
+            lp += len(_letters(w))
+        tijd_json.write_text(json.dumps(tijden))
+    heel.unlink()
+    return True
+
+
+def stem_in_blokken(story, audio, stem, tempo):
+    scenes = story["scenes"]
+    open_ = [i for i in range(len(scenes)) if not (audio / f"{i + 1:04d}.wav").exists()]
+    blokken, huidig = [], []
+    for i in open_:
+        if huidig and (i != huidig[-1] + 1 or len(huidig) >= SCENES_PER_AANVRAAG):
+            blokken.append(huidig)
+            huidig = []
+        huidig.append(i)
+    if huidig:
+        blokken.append(huidig)
+    for b in blokken:
+        print(f"  stem {b[0] + 1}-{b[-1] + 1}/{len(scenes)}")
+        if not stem_blok(scenes, b, audio, stem, tempo):
+            print("    knippen klopte niet, deze scenes los inspreken")
+
+
 def maak_stem(story, map_, args):
     audio = map_ / "audio"
     audio.mkdir(exist_ok=True)
     stem = story.get("stem", "en-US-AndrewNeural")
     tempo = story.get("tempo", "+5%")
+    if not args.test:
+        stem_in_blokken(story, audio, stem, tempo)
     resultaat = []
     for i, scene in enumerate(story["scenes"]):
         woorden = woorden_van(scene["tekst"])
