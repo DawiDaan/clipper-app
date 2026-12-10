@@ -222,6 +222,22 @@ async def tts_scene(tekst, stem, tempo, mp3):
     return tijden
 
 
+def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10):
+    """Microsoft knipt de verbinding soms af bij veel aanvragen: wacht steeds langer en probeer opnieuw."""
+    for poging in range(pogingen):
+        try:
+            tijden = asyncio.run(tts_scene(tekst, stem, tempo, mp3))
+            if mp3.exists() and mp3.stat().st_size > 0:
+                time.sleep(0.7)  # rustig aan, minder kans op blokkade
+                return tijden
+            raise RuntimeError("lege audio")
+        except Exception as e:
+            wacht = min(20 * (poging + 1), 180)
+            print(f"    poging {poging + 1}: {str(e)[:90]} (wacht {wacht}s)")
+            time.sleep(wacht)
+    sys.exit("Stem maken mislukt. Draai opnieuw; klaar werk blijft bewaard.")
+
+
 def maak_stem(story, map_, args):
     audio = map_ / "audio"
     audio.mkdir(exist_ok=True)
@@ -241,15 +257,7 @@ def maak_stem(story, map_, args):
                 tijden = []
             else:
                 mp3 = audio / f"{i + 1:04d}.mp3"
-                for poging in range(4):
-                    try:
-                        tijden = asyncio.run(tts_scene(schoon, stem, tempo, mp3))
-                        break
-                    except Exception as e:
-                        print(f"    poging {poging + 1}: {e}")
-                        time.sleep(5 * (poging + 1))
-                else:
-                    sys.exit("Stem maken mislukt. Draai opnieuw; klaar werk blijft bewaard.")
+                tijden = tts_met_pogingen(schoon, stem, tempo, mp3)
                 run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-ar", "24000", "-ac", "1", str(wav)])
                 mp3.unlink()
             tijd_json.write_text(json.dumps(tijden))

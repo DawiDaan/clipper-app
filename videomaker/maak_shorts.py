@@ -79,8 +79,8 @@ def slot_stuk(story, d, nr, test):
                 "-t", f"{0.35 * len(woorden) + 0.5:.2f}", str(wav)])
     else:
         mp3 = d / "einde.mp3"
-        tijden = asyncio.run(mv.tts_scene(tekst, story.get("stem", "en-US-AndrewNeural"),
-                                          story.get("tempo", "+5%"), mp3))
+        tijden = mv.tts_met_pogingen(tekst, story.get("stem", "en-US-AndrewNeural"),
+                                     story.get("tempo", "+5%"), mp3)
         mv.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", "apad=pad_dur=0.6",
                 "-ar", "24000", "-ac", "1", str(wav)])
     duur = mv.duur(wav)

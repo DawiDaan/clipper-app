@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import subprocess
+import time
 import sys
 import traceback
 from pathlib import Path
@@ -114,10 +115,16 @@ def log(tekst):
         f.write(regel + "\n")
 
 
-def run_stap(args):
-    r = subprocess.run([sys.executable, *args], cwd=HIER)
-    if r.returncode != 0:
-        raise RuntimeError(f"stap mislukt: {' '.join(args)}")
+def run_stap(args, pogingen=3):
+    """Netwerkfouten (stem, beelden) zijn vaak tijdelijk: wacht en ga verder waar hij was."""
+    for poging in range(pogingen):
+        r = subprocess.run([sys.executable, *args], cwd=HIER)
+        if r.returncode == 0:
+            return
+        if poging < pogingen - 1:
+            log(f"stap mislukt, over 10 min opnieuw (poging {poging + 2}/{pogingen})")
+            time.sleep(600)
+    raise RuntimeError(f"stap mislukt: {' '.join(args)}")
 
 
 # ---------- verhaal ----------
