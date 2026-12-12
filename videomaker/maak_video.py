@@ -204,6 +204,8 @@ def woorden_van(tekst):
     for stuk in re.findall(r"\*[^*]+\*|\S+", tekst):
         if stuk.startswith("*") and stuk.endswith("*") and len(stuk) > 2:
             uit += [(w, True) for w in stuk[1:-1].split()]
+        elif uit and not re.search(r"[A-Za-z0-9]", stuk):  # los leesteken bij vorig woord
+            uit[-1] = (uit[-1][0] + stuk.replace("*", ""), uit[-1][1])
         else:
             uit.append((stuk.replace("*", ""), False))
     return uit
