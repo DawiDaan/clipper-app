@@ -80,11 +80,14 @@ THE THUMBNAIL AND TITLE (this decides if people click)
 - YouTube title: MUST start with "What If", e.g. "What If You Were Stranded on a Volcano Island for 100 Days?". Max 70 characters, max 1 emoji.
 - "titel" (internal) also starts with "What If".
 
-THE SHORTS (2 vertical clips cut from the story, 12-16 consecutive scenes each, start/eind are 0-based scene indexes)
+THE SHORTS (2 vertical clips cut from the story, 8-12 consecutive scenes each (max ~40 seconds), start/eind are 0-based scene indexes)
+Goal: a stranger scrolling past must stop in the first second, watch to the end, and NEED to see the full video.
 - Pick the 2 MOST EXCITING moments of the story (NOT the opening, NOT the final cliffhanger): e.g. an attack, a chase, a disaster, a betrayal.
 - Each short starts 1-2 scenes before the danger becomes clear (so it makes sense on its own) and ENDS EXACTLY on the scariest/most shocking line (a scene with sfeer "twist" or "action"), before the outcome is revealed.
 - The two shorts must not overlap and should be far apart in the story. Put the MOST exciting one first (only the first may be used).
-- Each gets a curiosity title (max 70 chars, no hashtags) and a spoken "slotzin": one short teasing line + "Full story on my channel!", e.g. "You will not believe what was inside. Full story on my channel!"
+- "hook": the FIRST spoken line (max 12 words, first person, present tense) that makes people stop scrolling. Shocking, specific, and it must NOT reveal the outcome. Good: "This is the moment I realized the zombies could climb." / "I had ten seconds before the ice cracked under me." / "My best friend just locked me outside with them." Bad (vague): "This was scary."
+- "kop": text shown at the top the whole time, max 4 words, CAPS feeling, e.g. "DAY 41: THEY GOT IN" / "DON'T OPEN THAT DOOR".
+- A curiosity title (max 70 chars, no hashtags) and a spoken "slotzin": one short line that makes the cliffhanger worse + "Full story on my channel!", e.g. "And that was not even the worst part. Full story on my channel!"
 
 THE COMMENT
 - "reactie": one short question for the viewers that invites answers, e.g. "What day would YOU have died? 💀"
@@ -97,7 +100,7 @@ JSON FORMAT (exactly these keys):
   "stem": "en-US-AndrewNeural",
   "tempo": "+5%",
   "thumbnail": {{"beeld": "extreme close-up terrified face + one huge danger behind", "regel1": "WHAT IF...", "regel2": "MAX 3 WORDS"}},
-  "shorts": [{{"start": 0, "eind": 14, "titel": "...", "slotzin": "... Full story on my channel!"}}, {{"start": 0, "eind": 0, "titel": "...", "slotzin": "... Full story on my channel!"}}],
+  "shorts": [{{"start": 0, "eind": 10, "titel": "...", "hook": "...", "kop": "MAX 4 WORDS", "slotzin": "... Full story on my channel!"}}, {{"start": 0, "eind": 0, "titel": "...", "hook": "...", "kop": "...", "slotzin": "... Full story on my channel!"}}],
   "reactie": "question for the comments",
   "youtube": {{
     "titel": "What If ... ? (max 70 chars)",

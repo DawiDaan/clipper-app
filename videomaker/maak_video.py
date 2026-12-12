@@ -223,7 +223,7 @@ async def tts_scene(tekst, stem, tempo, mp3, volledig=False):
     return tijden
 
 
-def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10, volledig=False):
+def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=5, volledig=False):
     """Microsoft knipt de verbinding soms af bij veel aanvragen: wacht steeds langer en probeer opnieuw."""
     for poging in range(pogingen):
         try:
@@ -236,7 +236,65 @@ def tts_met_pogingen(tekst, stem, tempo, mp3, pogingen=10, volledig=False):
             wacht = min(20 * (poging + 1), 180)
             print(f"    poging {poging + 1}: {str(e)[:90]} (wacht {wacht}s)")
             time.sleep(wacht)
-    sys.exit("Stem maken mislukt. Draai opnieuw; klaar werk blijft bewaard.")
+    raise StemGeblokkeerd("Microsoft-stem niet bereikbaar")
+
+
+class StemGeblokkeerd(Exception):
+    pass
+
+
+RESERVE_STEM = "@cf/deepgram/aura-1"
+RESERVE_SPREKER = "orion"  # mannelijke vertellersstem
+
+
+def tts_cloudflare(tekst, mp3, s):
+    """Reservestem via Cloudflare Workers AI (betaald, geen IP-blokkade). Geen woordtijden."""
+    import requests
+    url = f"https://api.cloudflare.com/client/v4/accounts/{s['cloudflare_account_id']}/ai/run/{RESERVE_STEM}"
+    kop = {"Authorization": f"Bearer {s['cloudflare_token']}"}
+    for poging in range(5):
+        try:
+            r = requests.post(url, timeout=120, headers=kop,
+                              json={"text": tekst, "speaker": RESERVE_SPREKER, "encoding": "mp3"})
+            if r.ok and r.headers.get("content-type", "").startswith("audio"):
+                mp3.write_bytes(r.content)
+                return []
+            if r.ok:
+                res = r.json().get("result", r.json())
+                data = res.get("audio") if isinstance(res, dict) else None
+                if data:
+                    mp3.write_bytes(base64.b64decode(data))
+                    return []
+            print(f"    reservestem poging {poging + 1}: {r.status_code} {r.text[:120]}")
+        except Exception as e:
+            print(f"    reservestem poging {poging + 1}: {str(e)[:100]}")
+        time.sleep(10 * (poging + 1))
+    sys.exit("Ook de reservestem (Cloudflare) werkt niet. Draai later opnieuw; klaar werk blijft bewaard.")
+
+
+def stem_dienst(map_):
+    """'edge' (Microsoft, gratis) of 'cloudflare' (reserve). Een video houdt overal dezelfde stem."""
+    pad = map_ / "audio" / "dienst.txt"
+    return pad.read_text().strip() if pad.exists() else "edge"
+
+
+def spreek(tekst, mp3, story, map_):
+    """Spreekt 1 tekst in met de stem van dit project (ook voor Shorts)."""
+    if stem_dienst(map_) == "cloudflare":
+        return tts_cloudflare(tekst, mp3, sleutels())
+    return tts_met_pogingen(tekst, story.get("stem", "en-US-AndrewNeural"), story.get("tempo", "+5%"), mp3)
+
+
+def naar_reservestem(map_):
+    """Microsoft blokkeert: hele stem opnieuw met Cloudflare zodat de stem niet halverwege wisselt."""
+    s = sleutels()
+    if not s.get("cloudflare_token"):
+        sys.exit("Microsoft-stem geblokkeerd en geen Cloudflare-sleutel. Draai later opnieuw.")
+    audio = map_ / "audio"
+    print("  Microsoft-stem geblokkeerd: hele stem opnieuw met reservestem (Cloudflare)")
+    for f in list(audio.glob("*.wav")) + list(audio.glob("*.json")) + list(audio.glob("*.mp3")):
+        f.unlink()
+    (audio / "dienst.txt").write_text("cloudflare")
 
 
 SCENES_PER_AANVRAAG = 10
@@ -322,8 +380,11 @@ def maak_stem(story, map_, args):
     audio.mkdir(exist_ok=True)
     stem = story.get("stem", "en-US-AndrewNeural")
     tempo = story.get("tempo", "+5%")
-    if not args.test:
-        stem_in_blokken(story, audio, stem, tempo)
+    if not args.test and stem_dienst(map_) == "edge":
+        try:
+            stem_in_blokken(story, audio, stem, tempo)
+        except StemGeblokkeerd:
+            naar_reservestem(map_)
     resultaat = []
     for i, scene in enumerate(story["scenes"]):
         woorden = woorden_van(scene["tekst"])
@@ -338,7 +399,11 @@ def maak_stem(story, map_, args):
                 tijden = []
             else:
                 mp3 = audio / f"{i + 1:04d}.mp3"
-                tijden = tts_met_pogingen(schoon, stem, tempo, mp3)
+                try:
+                    tijden = spreek(schoon, mp3, story, map_)
+                except StemGeblokkeerd:
+                    naar_reservestem(map_)
+                    return maak_stem(story, map_, args)
                 run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-ar", "24000", "-ac", "1", str(wav)])
                 mp3.unlink()
             tijd_json.write_text(json.dumps(tijden))
@@ -362,7 +427,7 @@ def ass_tijd(t):
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def maak_ondertitels(stukken, pad, w, h, staand):
+def maak_ondertitels(stukken, pad, w, h, staand, kop=None):
     grootte = int(h * (0.045 if staand else 0.055))
     marge = int(h * (0.30 if staand else 0.06))
     regels = [
@@ -371,9 +436,16 @@ def maak_ondertitels(stukken, pad, w, h, staand):
         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
         f"Style: Default,Arial Black,{grootte},{WIT},&H00000000&,&H80000000&,1,1,"
-        f"{max(3, grootte // 12)},2,2,40,40,{marge}", "",
+        f"{max(3, grootte // 12)},2,2,40,40,{marge}",
+        f"Style: Kop,Arial Black,{int(h * 0.05)},{WIT},&H00000000&,&H00000000&,1,3,"
+        f"{int(h * 0.012)},0,8,60,60,{int(h * 0.11)}", "",
         "[Events]", "Format: Layer, Start, End, Style, Text",
     ]
+    if kop:  # vaste kop bovenin (Shorts): zwart blok, witte tekst, laatste woord geel
+        w_ = kop.upper().split()
+        tekst = " ".join(w_[:-1] + [f"{{\\c{GEEL}}}{w_[-1]}"]) if len(w_) > 1 else kop.upper()
+        totaal = sum(x["duur"] for x in stukken)
+        regels.append(f"Dialogue: 1,{ass_tijd(0)},{ass_tijd(totaal)},Kop,{tekst}")
     start = 0.0
     for s in stukken:
         n = len(s["woorden"])

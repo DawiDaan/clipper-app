@@ -1,4 +1,10 @@
-"""Maakt 2 staande Shorts uit een project (hergebruikt beelden en stem van de lange video).
+"""Maakt staande Shorts uit een project (hergebruikt beelden en stem van de lange video).
+
+Opbouw (om kijkers binnen te halen):
+  1. Hook (±2 s): het spannendste beeld + een schokkende zin ("This is the moment ...").
+  2. Het spannende stuk uit het verhaal, eindigt op de engste zin, zonder afloop.
+  3. Slotzin: "... Full story on my channel!"
+  Bovenin staat de hele tijd een korte kop (bv. "DAY 41: THEY GOT IN").
 
 Gebruik:
     python maak_shorts.py projecten/<map>
@@ -6,7 +12,6 @@ Gebruik:
 Resultaat: short1.mp4, short2.mp4 in de projectmap.
 """
 import argparse
-import asyncio
 import json
 import sys
 from argparse import Namespace
@@ -17,7 +22,7 @@ from geluid import maak_geluid, sfeer_van
 
 W, H = 1080, 1920
 EIND_DUUR = 2.0
-MAX_DUUR = 55.0
+MAX_DUUR = 45.0  # korter = meer mensen kijken tot het einde
 SLOT = "Full story on my channel!"
 
 
@@ -62,44 +67,65 @@ def segmenten(story):
                 break
     if not uit:
         uit = [(n // 3 - 12, n // 3), (2 * n // 3 - 12, 2 * n // 3)]
-    return uit[:2]
+    return [(max(0, a), min(b, n - 1)) for a, b in uit[:2] if min(b, n - 1) > max(0, a)] or [(0, n - 1)]
 
 
-def slot_stuk(story, d, nr, test):
-    """Uitgesproken slotzin, eindigt altijd met 'Full story on my channel!'."""
+def _info(story, nr):
     shorts = story.get("shorts") or []
-    tekst = (shorts[nr - 1].get("slotzin") if len(shorts) >= nr else "") or SLOT
-    if "full story on my channel" not in tekst.lower():
-        tekst = f"{tekst.rstrip()} {SLOT}"
-    woorden = [(w, w.strip("!.,?").lower() in ("full", "story", "channel")) for w in tekst.split()]
-    wav = d / "einde.wav"
+    return shorts[nr - 1] if len(shorts) >= nr else {}
+
+
+def gesproken(tekst, d, naam, story, test, geel_woorden=()):
+    """Spreekt een losse zin in met dezelfde stem als de video."""
+    woorden = [(w, w.strip("!.,?").lower() in geel_woorden) for w in tekst.split()]
+    wav = d / f"{naam}.wav"
     tijden = []
     if test:
         mv.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
                 "-t", f"{0.35 * len(woorden) + 0.5:.2f}", str(wav)])
     else:
-        mp3 = d / "einde.mp3"
-        tijden = mv.tts_met_pogingen(tekst, story.get("stem", "en-US-AndrewNeural"),
-                                     story.get("tempo", "+5%"), mp3)
-        mv.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", "apad=pad_dur=0.6",
+        mp3 = d / f"{naam}.mp3"
+        tijden = mv.spreek(tekst, mp3, story, d.parent)
+        mv.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", "apad=pad_dur=0.4",
                 "-ar", "24000", "-ac", "1", str(wav)])
     duur = mv.duur(wav)
     if len(tijden) != len(woorden):
-        tijden = [i * (duur - 0.6) / len(woorden) for i in range(len(woorden))]
+        tijden = [i * (duur - 0.4) / len(woorden) for i in range(len(woorden))]
     return {"wav": wav, "duur": duur, "woorden": woorden, "tijden": tijden}
+
+
+def hook_stuk(story, d, nr, test):
+    """Eerste 2 seconden: schokkende zin die nieuwsgierig maakt."""
+    tekst = _info(story, nr).get("hook") or "This is the moment everything went wrong."
+    return gesproken(tekst, d, "hook", story, test, ("moment", "wrong", "never", "dead", "alone"))
+
+
+def slot_stuk(story, d, nr, test):
+    """Uitgesproken slotzin, eindigt altijd met 'Full story on my channel!'."""
+    tekst = _info(story, nr).get("slotzin") or SLOT
+    if "full story on my channel" not in tekst.lower():
+        tekst = f"{tekst.rstrip()} {SLOT}"
+    return gesproken(tekst, d, "einde", story, test, ("full", "story", "channel"))
+
+
+def kop_van(story, nr):
+    info = _info(story, nr)
+    kop = info.get("kop") or " ".join((info.get("titel") or story.get("titel", "")).split()[:4])
+    return kop[:32]
 
 
 def maak_short(story, map_, beelden, stukken, a, b, nr, test):
     d = map_ / f"short{nr}"
     d.mkdir(exist_ok=True)
+    hook = hook_stuk(story, d, nr, test)
     einde = slot_stuk(story, d, nr, test)
     sel = list(range(a, b + 1))
-    while len(sel) > 3 and sum(stukken[i]["duur"] for i in sel) + einde["duur"] > MAX_DUUR:
-        # inkorten zonder de hook (begin) of het spannende einde te verliezen
+    while len(sel) > 3 and sum(stukken[i]["duur"] for i in sel) + hook["duur"] + einde["duur"] > MAX_DUUR:
         sel.pop(0)  # van voren inkorten: het spannende einde blijft
-    st = [stukken[i] for i in sel] + [einde]
-    bl = [beelden[i] for i in sel] + [beelden[sel[-1]]]
-    sf = [sfeer_van(story["scenes"][i]) for i in sel] + ["twist"]  # slotzin met dreun
+    # hook toont het spannendste beeld (het einde) als voorproefje, met klap-zoom
+    st = [hook] + [stukken[i] for i in sel] + [einde]
+    bl = [beelden[sel[-1]]] + [beelden[i] for i in sel] + [beelden[sel[-1]]]
+    sf = ["twist"] + [sfeer_van(story["scenes"][i]) for i in sel] + ["twist"]
 
     lijst, t = [], 0.0
     for k, (beeld, s) in enumerate(zip(bl, st)):
@@ -115,7 +141,7 @@ def maak_short(story, map_, beelden, stukken, a, b, nr, test):
         "\n".join(f"file '{Path(s['wav']).resolve().as_posix()}'" for s in st) + "\n")
     mv.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "audio.txt",
             "stem.wav"], cwd=d)
-    mv.maak_ondertitels(st, d / "ondertitels.ass", W, H, True)
+    mv.maak_ondertitels(st, d / "ondertitels.ass", W, H, True, kop=kop_van(story, nr))
     maak_geluid(d / "stem.wav", sf, [x["duur"] for x in st], d / "geluid", f"short{nr}", d / "mix.wav")
     mv.run(["ffmpeg", "-y", "-v", "error", "-i", "beeld.mp4", "-i", "mix.wav", "-vf", "ass=ondertitels.ass",
             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
