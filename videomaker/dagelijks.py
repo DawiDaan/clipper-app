@@ -281,6 +281,20 @@ def main():
         plaats_reacties()
         return
 
+    slot_pad = HIER / "bezig.lock"  # nooit 2 runs tegelijk (taak + handmatig)
+    if slot_pad.exists() and time.time() - slot_pad.stat().st_mtime < 6 * 3600:
+        log("er draait al een run (bezig.lock), deze stopt")
+        return
+    slot_pad.write_text(str(dt.datetime.now()))
+    try:
+        fouten = video_s_maken(args)
+    finally:
+        slot_pad.unlink(missing_ok=True)
+    if fouten:
+        sys.exit(1)
+
+
+def video_s_maken(args):
     fouten = []
     for slot in ([args.slot] if args.slot else sorted(SLOTS)):
         try:
@@ -290,8 +304,7 @@ def main():
             with open(LOG, "a", encoding="utf-8") as f:
                 traceback.print_exc(file=f)
             fouten.append(slot)
-    if fouten:
-        sys.exit(1)
+    return fouten
 
 
 def maak_slot(slot, args):
