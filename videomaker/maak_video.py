@@ -110,12 +110,12 @@ def cloudflare_aanvraag(model, prompt, s, w=1344, h=768):
     return r.status_code, None, r.text[:300]
 
 
-def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
+def beeld_cloudflare(prompt, seed, pad, s, veilig=None, w=1344, h=768):
     model = s.get("cloudflare_model") or STANDAARD_MODEL
     for p in [prompt, veilig]:
         if not p:
             continue
-        status, data, tekst = cloudflare_aanvraag(model, p, s)
+        status, data, tekst = cloudflare_aanvraag(model, p, s, w, h)
         if data:
             pad.write_bytes(data)
             return True
@@ -183,7 +183,7 @@ def maak_beelden(story, map_, args, w, h):
                 ok = opnieuw(beeld_lokaal, prompt, seed, w, h, pad, args.sd_url)
             elif args.beelden == "cloudflare":
                 veilig = f"family friendly children's cartoon. {scene['beeld']}. {story.get('stijl', '')}"
-                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels, veilig)
+                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels, veilig, w, h)
             else:
                 ok = opnieuw(beeld_pollinations, prompt, seed, w, h, pad, args.sleutels)
             if not ok:
@@ -515,7 +515,7 @@ def monteer(story, map_, beelden, stukken, w, h, staand, uitnaam):
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "lijst.txt",
          "../stem.wav"], cwd=map_ / "audio")
 
-    maak_ondertitels(stukken, map_ / "ondertitels.ass", w, h, staand)
+    maak_ondertitels(stukken, map_ / "ondertitels.ass", w, h, staand, kop=story.get("kop") if staand else None)
 
     from geluid import maak_geluid
     print("  muziek en effecten")

@@ -1,4 +1,7 @@
-"""Dagelijkse run: verhaal (Claude Code) -> video + 2 Shorts + thumbnails -> YouTube (ingepland).
+"""Dagelijkse run: verhaal (Claude Code) -> video -> YouTube (ingepland).
+
+NU (LANGE_VIDEOS = False): alleen losse korte Shorts, zie korte_shorts.py (3 per dag: 12:00, 17:00 zombie, 20:00).
+Lange video's terug? Zet LANGE_VIDEOS = True.
 
 Gebruik:
     python dagelijks.py                  # volledige run
@@ -23,6 +26,7 @@ HIER = Path(__file__).resolve().parent
 PROJECTEN = HIER / "projecten"
 ONDERWERPEN = HIER / "onderwerpen.txt"
 LOG = HIER / "logboek.txt"
+LANGE_VIDEOS = False  # False = alleen losse korte Shorts (korte_shorts.py) tot er meer abonnees zijn
 MIN_WOORDEN, MAX_WOORDEN = 1650, 1850  # ±8-9 minuten bij deze stem
 # per dag 2 video's: (publicatietijd, met Shorts?)
 SLOTS = {1: ("20:00", True), 2: ("18:00", True)}
@@ -245,24 +249,26 @@ def plaats_reacties():
     nu = dt.datetime.now(dt.timezone.utc)
     for st in sorted(PROJECTEN.glob("*/geupload.json")):
         staat = json.loads(st.read_text())
-        if staat.get("reactie") or "lang" not in staat:
+        vid = staat.get("lang") or staat.get("short")
+        publiek = staat.get("lang_publiek") or staat.get("publiek")
+        if staat.get("reactie") or not vid or not publiek:
             continue
-        if dt.datetime.fromisoformat(staat["lang_publiek"].replace("Z", "+00:00")) > nu:
+        if dt.datetime.fromisoformat(publiek.replace("Z", "+00:00")) > nu:
             continue
         story = json.loads((st.parent / "story.json").read_text(encoding="utf-8"))
         tekst = story.get("reactie") or "What day would YOU have died? 💀"
         yt.commentThreads().insert(part="snippet", body={"snippet": {
-            "videoId": staat["lang"], "topLevelComment": {"snippet": {"textOriginal": tekst}}}}).execute()
+            "videoId": vid, "topLevelComment": {"snippet": {"textOriginal": tekst}}}}).execute()
         staat["reactie"] = tekst
         st.write_text(json.dumps(staat, indent=1))
-        log(f"reactie geplaatst onder https://youtu.be/{staat['lang']}")
+        log(f"reactie geplaatst onder https://youtu.be/{vid}")
 
 
 def opruimen(map_):
     """Tussenbestanden weg; video, thumbnail en story.json blijven."""
     for naam in ["beelden", "audio", "clips", "short1", "short2"]:
         shutil.rmtree(map_ / naam, ignore_errors=True)
-    for naam in ["beeld.mp4", "stem.wav", "ondertitels.ass"]:
+    for naam in ["beeld.mp4", "stem.wav", "mix.wav", "ondertitels.ass"]:
         (map_ / naam).unlink(missing_ok=True)
     log("tussenbestanden opgeruimd")
 
@@ -273,7 +279,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--geen-upload", action="store_true")
     p.add_argument("--reacties", action="store_true", help="alleen reacties plaatsen")
-    p.add_argument("--slot", type=int, choices=sorted(SLOTS), help="alleen deze video van vandaag")
+    p.add_argument("--slot", type=int, choices=[1, 2, 3], help="alleen deze video/Short van vandaag")
     p.add_argument("--test", action="store_true", help="nep-beelden en stilte (geen Cloudflare)")
     args = p.parse_args()
 
@@ -295,6 +301,9 @@ def main():
 
 
 def video_s_maken(args):
+    if not LANGE_VIDEOS:
+        import korte_shorts
+        return korte_shorts.alle_korte(args)
     fouten = []
     for slot in ([args.slot] if args.slot else sorted(SLOTS)):
         try:
