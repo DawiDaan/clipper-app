@@ -110,12 +110,12 @@ def cloudflare_aanvraag(model, prompt, s, w=1344, h=768):
     return r.status_code, None, r.text[:300]
 
 
-def beeld_cloudflare(prompt, seed, pad, s, veilig=None, w=1344, h=768):
+def beeld_cloudflare(prompt, seed, pad, s, veilig=None):
     model = s.get("cloudflare_model") or STANDAARD_MODEL
     for p in [prompt, veilig]:
         if not p:
             continue
-        status, data, tekst = cloudflare_aanvraag(model, p, s, w, h)
+        status, data, tekst = cloudflare_aanvraag(model, p, s)
         if data:
             pad.write_bytes(data)
             return True
@@ -164,8 +164,8 @@ def beeld_test(i, w, h, pad):
     return True
 
 
-def maak_beelden(story, map_, args, w, h, submap="beelden"):
-    beelden = map_ / submap
+def maak_beelden(story, map_, args, w, h):
+    beelden = map_ / "beelden"
     beelden.mkdir(exist_ok=True)
     basis_seed = int(story.get("seed", 1234))
     paden, vorige = [], None
@@ -183,7 +183,7 @@ def maak_beelden(story, map_, args, w, h, submap="beelden"):
                 ok = opnieuw(beeld_lokaal, prompt, seed, w, h, pad, args.sd_url)
             elif args.beelden == "cloudflare":
                 veilig = f"family friendly children's cartoon. {scene['beeld']}. {story.get('stijl', '')}"
-                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels, veilig, w, h)
+                ok = opnieuw(beeld_cloudflare, prompt, seed, pad, args.sleutels, veilig)
             else:
                 ok = opnieuw(beeld_pollinations, prompt, seed, w, h, pad, args.sleutels)
             if not ok:
