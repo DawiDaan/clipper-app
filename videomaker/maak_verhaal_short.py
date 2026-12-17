@@ -168,7 +168,7 @@ def main():
         print("verhaal schrijven met Claude Code")
         story = schrijf(args.onderwerp)
         js.write_text(json.dumps(story, indent=1, ensure_ascii=False), encoding="utf-8")
-        for oud in ["beelden", "beelden2", "audio", "clips"]:
+        for oud in ["beelden", "beelden1", "beelden2", "audio", "clips"]:
             shutil.rmtree(map_ / oud, ignore_errors=True)
     story = json.loads(js.read_text(encoding="utf-8"))
     print(f"verhaal: {story['titel']} ({len(story['scenes'])} scenes)")
@@ -184,7 +184,11 @@ def main():
     if split:  # onderste helften van de gesplitste beelden, in hun eigen map
         st2 = dict(story, scenes=[dict(story["scenes"][i], beeld=story["scenes"][i]["beeld2"]) for i in split])
         b2 = mv.maak_beelden(st2, map_, a, 1152, 1024, "beelden2")
+        st1 = dict(story, scenes=[story["scenes"][i] for i in split])
+        b1 = mv.maak_beelden(st1, map_, a, 1152, 1024, "beelden1")  # bovenste helft ook liggend
         onder = dict(zip(split, b2))
+        for i, pad in zip(split, b1):
+            beelden[i] = pad
 
     print("2/3 stem")
     stukken = mv.maak_stem(story, map_, a)
